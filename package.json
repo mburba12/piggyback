@@ -10,7 +10,8 @@
     "setup": "prisma generate && npm run db:setup",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build:installer": "node installer/build.mjs"
+    "build:installer": "node installer/build.mjs",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "latest",
