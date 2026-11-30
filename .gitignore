@@ -6,3 +6,4 @@ dist/
 .env.production
 .vercel/
 installer/stage/
+installer/stage/
