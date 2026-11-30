@@ -22,7 +22,17 @@ export default async function ReviewQueue() {
     db.report.findMany({ where: { status: "OPEN" }, include: { filer: true, subject: true }, orderBy: { createdAt: "desc" }, take: 30 }),
     db.user.findMany({ where: { lockedUntil: { gt: new Date() } } }),
   ]);
-  const cbUsers = new Map((await db.user.findMany({ where: { id: { in: chargebacks.map((c) => c.userId) } } })).map((u) => [u.id, u]));
+  const cbUserIds = chargebacks
+  .map((c) => c.userId)
+  .filter((id): id is string => id !== null);
+
+const cbUsers = new Map(
+  (
+    await db.user.findMany({
+      where: { id: { in: cbUserIds } }
+    })
+  ).map((u) => [u.id, u])
+);
   const empty = !flags.length && !payouts.length && !chargebacks.length && !reports.length && !locked.length;
 
   return (
