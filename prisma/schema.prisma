@@ -1,1 +1,492 @@
-C:\Projects\Piggyback\prisma\schema.prisma
+// Piggyback data model. SQLite for local dev; switch provider to "postgresql" for production.
+// Money is always integer cents. Status/enum-like columns are strings validated in code
+// (src/lib/constants.ts) so the schema stays portable between SQLite and Postgres.
+
+// engineType "client" + better-sqlite3 adapter: no native Prisma query engine, so it runs on ARM64 Windows too.
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Community {
+  id           String        @id @default(cuid())
+  name         String
+  slug         String        @unique
+  kind         String        @default("UNIVERSITY") // UNIVERSITY | APARTMENT | NEIGHBORHOOD | HOA | MILITARY | OFFICE | OTHER
+  emailDomain  String? // members with this email domain are auto-verified
+  city         String?
+  active       Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  subgroups    Subgroup[]
+  memberships  Membership[]
+  trips        Trip[]
+  openRequests OpenRequest[]
+  groups       Group[]
+}
+
+model Subgroup {
+  id          String       @id @default(cuid())
+  communityId String
+  community   Community    @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  name        String
+  createdAt   DateTime     @default(now())
+  memberships Membership[]
+
+  @@unique([communityId, name])
+}
+
+model User {
+  id                    String             @id @default(cuid())
+  email                 String             @unique
+  passwordHash          String
+  name                  String
+  role                  String             @default("MEMBER") // MEMBER | ADMIN
+  emailVerified         Boolean            @default(false) // email ownership confirmed with a code
+  emailVerifiedAt       DateTime?
+  suspended             Boolean            @default(false)
+  suspendedReason       String?
+  // Login protection + sessions
+  sessionVersion        Int                @default(0) // bumped on password change: signs out other devices
+  failedLogins          Int                @default(0)
+  lockedUntil           DateTime?
+  passwordChangedAt     DateTime?
+  // Fraud signals (multiple accounts from the same source)
+  signupIp              String?
+  deviceId              String?
+  // Payment account. Only Stripe IDs + a display label are stored. Never card/bank numbers,
+  // CVV, routing numbers or SSNs (Stripe collects and keeps those).
+  stripeCustomerId      String? // Stripe Customer (how the member pays)
+  paymentMethodId       String? // Stripe PaymentMethod id (pm_...)
+  paymentMethodType     String? // CARD | BANK
+  paymentMethodLabel    String? // display only, e.g. "Visa debit •••• 4242"
+  stripeAccountId       String? // Stripe Connect account (how the member gets paid)
+  payoutsEnabled        Boolean            @default(false)
+  payoutLabel           String? // display only, e.g. "Chase •••• 6789"
+  instantPayoutsEnabled Boolean            @default(false) // a debit card is on file for instant cash out
+  paymentConnectedAt    DateTime?
+  trustOverride         String? // admin override: NEW | TRUSTED
+  createdAt             DateTime           @default(now())
+  membership            Membership?
+  tripsRun              Trip[]             @relation("TripRunner")
+  ordersRequested       Order[]            @relation("OrderRequester")
+  openRequests          OpenRequest[]      @relation("OpenRequestCreator")
+  ratingsGiven          Rating[]           @relation("RatingFrom")
+  ratingsReceived       Rating[]           @relation("RatingTo")
+  reportsFiled          Report[]           @relation("ReportFiler")
+  reportsAgainst        Report[]           @relation("ReportSubject")
+  notifications         Notification[]
+  groupsOwned           Group[]            @relation("GroupOwner")
+  groupMemberships      GroupMember[]
+  verificationCodes     VerificationCode[]
+  walletEntries         WalletEntry[]
+  payouts               Payout[]
+  blocksMade            Block[]            @relation("Blocker")
+  blocksReceived        Block[]            @relation("Blocked")
+  fraudFlags            FraudFlag[]
+}
+
+/// Member-made group inside a community (friends, a floor, a club). PUBLIC groups are listed for
+/// everyone in the community to join; PRIVATE groups are hidden and joined only with the invite link.
+/// Trips and requests can be posted to a group so only its members see them.
+model Group {
+  id           String        @id @default(cuid())
+  communityId  String
+  community    Community     @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  name         String
+  description  String?
+  visibility   String        @default("PUBLIC") // PUBLIC | PRIVATE
+  ownerId      String
+  owner        User          @relation("GroupOwner", fields: [ownerId], references: [id])
+  inviteCode   String        @unique
+  createdAt    DateTime      @default(now())
+  members      GroupMember[]
+  trips        Trip[]
+  openRequests OpenRequest[]
+
+  @@index([communityId, visibility])
+}
+
+model GroupMember {
+  id       String   @id @default(cuid())
+  groupId  String
+  group    Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role     String   @default("MEMBER") // OWNER | MEMBER
+  joinedAt DateTime @default(now())
+
+  @@unique([groupId, userId])
+  @@index([userId])
+}
+
+model Membership {
+  id          String    @id @default(cuid())
+  userId      String    @unique // one home community per member in the MVP
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  communityId String
+  community   Community @relation(fields: [communityId], references: [id])
+  subgroupId  String
+  subgroup    Subgroup  @relation(fields: [subgroupId], references: [id])
+  joinedAt    DateTime  @default(now())
+
+  @@index([communityId])
+}
+
+model Trip {
+  id             String       @id @default(cuid())
+  communityId    String
+  community      Community    @relation(fields: [communityId], references: [id])
+  runnerId       String
+  runner         User         @relation("TripRunner", fields: [runnerId], references: [id])
+  kind           String // STORE | RESTAURANT
+  destination    String // "Target", "Chipotle", ...
+  departureAt    DateTime
+  maxSlots       Int
+  runnerFeeCents Int // advertised base fee per slot (store: small-request fee)
+  note           String?
+  status         String       @default("OPEN") // OPEN | FULL | IN_PROGRESS | COMPLETED | CANCELLED
+  fromRequestId  String?      @unique // set when created by accepting an open request
+  createdAt      DateTime     @default(now())
+  orders         Order[]
+  openRequest    OpenRequest? @relation("RequestTrip", fields: [fromRequestId], references: [id])
+  groupId        String? // set: only members of this group can see the trip
+  group          Group?       @relation(fields: [groupId], references: [id])
+
+  @@index([communityId, status, departureAt])
+}
+
+model OpenRequest {
+  id          String    @id @default(cuid())
+  communityId String
+  community   Community @relation(fields: [communityId], references: [id])
+  creatorId   String
+  creator     User      @relation("OpenRequestCreator", fields: [creatorId], references: [id])
+  kind        String // STORE | RESTAURANT
+  title       String // "Need Tide Pods"
+  destination String // "Target"
+  neededBy    DateTime
+  itemCount   Int       @default(1)
+  note        String?
+  status      String    @default("DRAFT") // DRAFT (awaiting payment) | OPEN | ACCEPTED | EXPIRED | CANCELLED
+  createdAt   DateTime  @default(now())
+  trip        Trip?     @relation("RequestTrip")
+  order       Order?    @relation("RequestOrder") // the customer's paid order for this request
+  groupId     String? // set: only members of this group can see the request
+  group       Group?    @relation(fields: [groupId], references: [id])
+
+  @@index([communityId, status, neededBy])
+}
+
+model Order {
+  id                    String         @id @default(cuid())
+  tripId                String? // null while a paid request waits for a runner
+  trip                  Trip?          @relation(fields: [tripId], references: [id])
+  openRequestId         String?        @unique
+  openRequest           OpenRequest?   @relation("RequestOrder", fields: [openRequestId], references: [id])
+  requesterId           String
+  requester             User           @relation("OrderRequester", fields: [requesterId], references: [id])
+  kind                  String // STORE | RESTAURANT
+  status                String
+  itemCount             Int            @default(1)
+  notes                 String?
+  productUrl            String?
+  screenshotPath        String?
+  // AI / OCR analysis (store) or parsed confirmation (restaurant)
+  analysisJson          String? // raw structured output
+  productName           String?
+  expectedLowCents      Int?
+  expectedHighCents     Int?
+  merchandiseEstCents   Int            @default(0)
+  spendingCapCents      Int            @default(0)
+  analysisConfidence    String?
+  analysisSource        String? // claude | heuristic
+  // restaurant
+  restaurantOrderNumber String?
+  pickupName            String?
+  largeMeal             Boolean        @default(false)
+  // fees
+  runnerFeeCents        Int            @default(0)
+  platformFeeCents      Int            @default(0)
+  authorizedTotalCents  Int            @default(0) // amount charged up front (store: cap + fees)
+  actualSpendCents      Int?
+  // shopping outcome
+  shoppingResult        String? // FOUND | NOT_FOUND | ALTERNATIVE
+  alternativeText       String?
+  alternativePriceCents Int?
+  etaMinutes            Int?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  completedAt           DateTime?
+  holding               Holding?
+  card                  VirtualCard?
+  handoffTokens         HandoffToken[]
+  events                OrderEvent[]
+  ratings               Rating[]
+  disputes              Dispute[]
+
+  @@index([tripId])
+  @@index([requesterId, status])
+}
+
+model Holding {
+  id                 String        @id @default(cuid())
+  orderId            String        @unique
+  order              Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider           String // stripe | simulated
+  providerRef        String // PaymentIntent id
+  // The customer pays up front; Piggyback holds the money until delivery is confirmed.
+  status             String // PROCESSING (bank debit clearing) | CHARGED | SETTLED | REFUNDED | FAILED
+  authorizedCents    Int // amount charged
+  capturedCents      Int           @default(0) // amount Piggyback kept at settlement
+  releasedCents      Int           @default(0) // amount refunded to the customer
+  runnerPayoutCents  Int           @default(0) // runner earnings credited to their wallet
+  attempt            Int           @default(1) // payment attempt number (part of the idempotency key)
+  platformFeeCents   Int           @default(0)
+  merchantSpendCents Int           @default(0)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  ledger             LedgerEntry[]
+}
+
+model LedgerEntry {
+  id          String   @id @default(cuid())
+  holdingId   String
+  holding     Holding  @relation(fields: [holdingId], references: [id], onDelete: Cascade)
+  type        String // CHARGE | MERCHANT_SPEND | RUNNER_EARNING | PLATFORM_FEE | REFUND | CHARGEBACK
+  amountCents Int
+  memo        String?
+  createdAt   DateTime @default(now())
+}
+
+model VirtualCard {
+  id                 String              @id @default(cuid())
+  orderId            String              @unique
+  order              Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider           String // stripe_issuing | simulated
+  providerRef        String
+  last4              String
+  merchantName       String
+  merchantCategories String // comma-separated MCC categories
+  limitCents         Int
+  spentCents         Int                 @default(0)
+  expiresAt          DateTime
+  status             String              @default("ACTIVE") // ACTIVE | CANCELLED | EXPIRED
+  createdAt          DateTime            @default(now())
+  authorizations     CardAuthorization[]
+}
+
+model CardAuthorization {
+  id           String      @id @default(cuid())
+  cardId       String
+  card         VirtualCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  merchantName String
+  amountCents  Int
+  approved     Boolean
+  reason       String?
+  createdAt    DateTime    @default(now())
+}
+
+model HandoffToken {
+  id        String    @id @default(cuid())
+  orderId   String
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  nonce     String    @unique
+  shortCode String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actorId   String?
+  type      String
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+model Rating {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromId    String
+  from      User     @relation("RatingFrom", fields: [fromId], references: [id])
+  toId      String
+  to        User     @relation("RatingTo", fields: [toId], references: [id])
+  stars     Int
+  comment   String?
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@unique([orderId, fromId])
+}
+
+model Report {
+  id        String   @id @default(cuid())
+  filerId   String
+  filer     User     @relation("ReportFiler", fields: [filerId], references: [id])
+  subjectId String
+  subject   User     @relation("ReportSubject", fields: [subjectId], references: [id])
+  orderId   String?
+  reason    String
+  status    String   @default("OPEN") // OPEN | REVIEWED | ACTIONED | DISMISSED
+  createdAt DateTime @default(now())
+}
+
+model Dispute {
+  id         String    @id @default(cuid())
+  orderId    String
+  order      Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  openedById String
+  reason     String
+  status     String    @default("OPEN") // OPEN | RESOLVED_REFUND | RESOLVED_RELEASE | DISMISSED
+  resolution String?
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  href      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
+
+// ───────────── accounts & security ─────────────
+
+model VerificationCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   String // VERIFY_EMAIL | CHANGE_EMAIL | RESET_PASSWORD
+  codeHash  String // sha256 of the 6-digit code; the code itself is never stored
+  newEmail  String?
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, purpose])
+}
+
+/// Security audit trail. Append-only: rows are never updated or deleted by the app.
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String? // whose account this is about
+  actorId   String? // who did it (the user, an admin, or null = system)
+  action    String // LOGIN | LOGIN_FAILED | LOCKED_OUT | PASSWORD_CHANGED | EMAIL_CHANGED | PAYOUT_SETUP | WITHDRAWAL | ADMIN_* ...
+  detail    String?
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+}
+
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+}
+
+model FraudFlag {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind         String // EXCESSIVE_ORDERS | EXCESSIVE_CANCELLATIONS | SHARED_SOURCE | UNUSUAL_PAYOUT | PAYMENT_FAILED | CHARGEBACK
+  detail       String
+  status       String    @default("OPEN") // OPEN | CLEARED | ACTIONED
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([status, createdAt])
+}
+
+model Chargeback {
+  id          String   @id @default(cuid())
+  orderId     String?
+  userId      String?
+  providerRef String   @unique // Stripe dispute id
+  amountCents Int
+  reason      String?
+  status      String   @default("OPEN") // OPEN | WON | LOST
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ───────────── earnings & payouts ─────────────
+
+/// A member's earnings ledger. Append-only: balances are sums of entries; nothing is deleted.
+/// EARNING entries become available 24 hours after delivery (the review period) unless on hold.
+model WalletEntry {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  type        String // EARNING | WITHDRAWAL | INSTANT_FEE | WITHDRAWAL_RETURNED | REVERSAL | ADJUSTMENT
+  amountCents Int // signed: + adds to the balance, − takes from it
+  orderId     String?
+  payoutId    String?
+  memo        String?
+  availableAt DateTime // when an EARNING clears review (other types: immediately)
+  onHold      Boolean  @default(false) // dispute / chargeback / admin hold
+  holdReason  String?
+  createdById String? // admin, for ADJUSTMENT
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([orderId])
+}
+
+model Payout {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id])
+  method           String // STANDARD (free weekly) | INSTANT (1%, min $0.50)
+  amountCents      Int // sent to the member
+  feeCents         Int       @default(0)
+  status           String // PENDING_REVIEW | PROCESSING | PAID | FAILED | REJECTED
+  provider         String // stripe | simulated
+  providerRef      String?
+  idempotencyKey   String    @unique
+  destinationLabel String?
+  reviewReason     String?
+  reviewedById     String?
+  failureReason    String?
+  createdAt        DateTime  @default(now())
+  paidAt           DateTime?
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+/// Background jobs (weekly payouts, daily backups, request expiry). The unique key makes each
+/// run happen once, even across restarts or several servers.
+model JobRun {
+  id         String    @id @default(cuid())
+  key        String    @unique // e.g. weekly-payout:2026-12-04
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  result     String?
+}

@@ -10,8 +10,7 @@ function resolveSqliteUrl(): string {
 }
 
 function create() {
-  const adapter = new PrismaBetterSQLite3({ url: resolveSqliteUrl() });
-  return new PrismaClient({ adapter });
+ return new PrismaClient();
 }
 
 const g = globalThis as unknown as { __prisma?: ReturnType<typeof create> };
