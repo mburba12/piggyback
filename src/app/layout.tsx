@@ -1,0 +1,29 @@
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+import { RegisterSW } from "@/components/RegisterSW";
+
+export const metadata: Metadata = {
+  title: "Piggyback",
+  description: "Piggyback on trips already happening.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Piggyback", statusBarStyle: "default" },
+  icons: { icon: "/icon.svg", apple: "/icon-192.png" },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#e8456b",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        {children}
+        <RegisterSW />
+      </body>
+    </html>
+  );
+}

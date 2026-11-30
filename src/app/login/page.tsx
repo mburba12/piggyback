@@ -1,0 +1,34 @@
+import Link from "next/link";
+import { ActionForm, Submit } from "@/components/ActionForm";
+import { loginAction } from "@/lib/actions/account";
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const { next } = await searchParams;
+  const invited = next?.startsWith("/join/");
+  return (
+    <div className="app auth">
+      <div className="screen">
+        <div className="hero">
+          <div className="mark">🛍️</div>
+          <h1>Piggyback</h1>
+          <p className="muted">Someone&apos;s already going. Tag along.</p>
+        </div>
+        {invited && <div className="alert info">Sign in to join the group you were invited to.</div>}
+        <ActionForm action={loginAction} hidden={next ? { next } : undefined}>
+          <label className="field"><span>Email</span><input name="email" type="email" autoComplete="email" inputMode="email" required /></label>
+          <label className="field"><span>Password</span><input name="password" type="password" autoComplete="current-password" required /></label>
+          <Submit pendingText="Signing in…">Sign in</Submit>
+        </ActionForm>
+        <p style={{ textAlign: "center", marginTop: 12 }}>
+          <Link href="/forgot-password" className="muted">Forgot password?</Link>
+        </p>
+        <p className="muted" style={{ textAlign: "center", marginTop: 8 }}>
+          New here? <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} style={{ color: "var(--brand)", fontWeight: 600 }}>Create an account</Link>
+        </p>
+        <p className="muted" style={{ textAlign: "center", marginTop: 8 }}>
+          <Link href="/phone" style={{ color: "var(--brand)" }}>📱 Open on your phone</Link>
+        </p>
+      </div>
+    </div>
+  );
+}

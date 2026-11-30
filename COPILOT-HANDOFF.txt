@@ -1,0 +1,222 @@
+PIGGYBACK: DEVELOPER HANDOFF FOR AI CODING ASSISTANTS (GitHub Copilot, etc.)
+==========================================================================
+
+Read this whole file before changing code. Then read README.md, DECISIONS.md
+(70 numbered product/engineering decisions, with the reasons) and docs/ARCHITECTURE.md.
+
+
+1. WHAT THE PRODUCT IS
+----------------------
+Piggyback is a community marketplace phone app: "piggyback on trips already happening."
+A member who is already going to Target, Walmart, Chick-fil-A, etc. posts a TRIP. Other members
+in the same community "piggyback" on it (an ORDER), and the runner brings their items back for a
+runner fee. Members can also post an OPEN REQUEST ("Need Advil from Walgreens tonight") that any
+member can accept, which creates a one-slot trip.
+
+* Every user is a Member. There are no separate buyer/driver accounts. role=ADMIN is for staff only.
+* Communities (a university, apartment complex, HOA...) contain AREAS (halls, buildings, streets).
+  In the database and code these are "Subgroup"; on screen they are called "area".
+* GROUPS are member-made circles inside a community (friends, a floor, a club). They are PUBLIC
+  (listed, anyone in the community can join) or PRIVATE (hidden, join only by invite link). Trips
+  and requests can be posted to one group so only its members see them.
+* It is a mobile-first installable web app (PWA). It is not a native app yet.
+
+
+2. TECH STACK
+-------------
+* Next.js 15 (App Router, React Server Components, Server Actions), React 19, TypeScript.
+* Prisma 6 ORM. SQLite locally (prisma/dev.db). Production is meant to be PostgreSQL: change the
+  datasource provider in prisma/schema.prisma.
+  - generator uses engineType = "client" with the @prisma/adapter-better-sqlite3 driver adapter
+    (see src/lib/db.ts). This is deliberate: the original dev PC is Windows on ARM64, where
+    Prisma's native x64 query engine does not load. Keep it, or switch to @prisma/adapter-pg
+    for Postgres. Do NOT go back to the native engine without testing on ARM64.
+  - better-sqlite3 is pinned to 13.2.0 via package.json "overrides".
+* Auth: email + bcryptjs password hash, HS256 JWT (jose) in the HttpOnly cookie "pb_session",
+  30 days. src/lib/auth.ts. The cookie is Secure ONLY when the request arrived over HTTPS
+  (x-forwarded-proto) or COOKIE_SECURE=true. Do not change this back to "NODE_ENV=production":
+  that made the browser drop the cookie on http://<lan-ip> and bounced every click to /login.
+* Validation: zod. Styling: one hand-written stylesheet, src/app/globals.css, with no CSS
+  framework (classes: card, btn, pill, alert, seg, field, row, stack...).
+* Payments: Stripe PaymentIntents with manual capture ("holding"), Stripe Connect payouts, Stripe
+  Issuing virtual cards. Each has a built-in SIMULATOR used when STRIPE_SECRET_KEY is empty.
+* AI: Anthropic Claude (model "claude-opus-5-5") reads screenshots: product OCR + live price search
+  for store orders, and order-confirmation reading (incl. "is it paid?") for restaurant orders.
+  A heuristic fallback runs when ANTHROPIC_API_KEY is empty. src/lib/ai/analyzer.ts
+* QR handoff: HMAC-signed one-time tokens + 6-digit backup code. src/lib/qr.ts. Scanner uses jsqr.
+* Tests: vitest (tests/). Integration tests run the real service layer against a throwaway SQLite
+  DB, prisma/test.db, created by tests/setup-db.ts.
+
+
+3. RUNNING IT
+-------------
+Requirements: Node.js 22+, npm 10/11. No C++ compiler needed.
+(npm 11 asks before running package install scripts. Choices are saved in package.json
+"allowScripts". better-sqlite3 is deliberately set to false: it ships prebuilt binaries for
+Windows/macOS/Linux x64+arm64, and allowing its script makes npm try to compile it from
+source, which fails without Visual Studio C++ tools.)
+
+  npm install
+  copy .env.example .env          (or: cp .env.example .env)
+  npm run setup                   (prisma generate + create and seed prisma/dev.db)
+  npm run dev                     (http://localhost:3400, also reachable on the LAN)
+
+Windows shortcut: .\Start-Piggyback.ps1   (-Reset to recreate demo data)
+
+Demo logins, all with password piggyback123:
+  ava@olivet.edu        requester with history. Owns private group "UP Roommates"
+  jordan@olivet.edu     runner with a Target trip. Owns public group "Olivet Runners Club"
+  sam@olivet.edu, riley@olivet.edu, maya@purdue.edu
+  admin@piggyback.test  admin dashboard at /admin
+
+Other commands:
+  npm test                 all tests (should be 38 passing)
+  npm run typecheck        tsc --noEmit (must be clean)
+  npm run db:setup         recreate + reseed the LOCAL SQLite DB only
+  npm run build            production build (output: "standalone")
+  npm run build:installer  Windows demo installer -> dist\Piggyback-Demo-Setup.exe
+                           (needs a Node win-x64 zip and Inno Setup; see installer/build.mjs)
+
+Phone testing: open http://localhost:3400/phone on the PC and scan the QR code (same Wi-Fi).
+
+
+4. WHERE THINGS ARE
+-------------------
+prisma/schema.prisma         data model (read it first)
+prisma/seed.ts               demo data
+src/lib/orders/service.ts    THE ORDER STATE MACHINE. All order mutations live here: join, pay,
+                             shop, card spend, pickup, returning, QR handoff, settle, cancel,
+                             refunds, open-request accept, food-not-paid. Every mutation checks the
+                             actor, checks the allowed status, writes an OrderEvent (audit trail)
+                             and calls notify().
+src/lib/pricing.ts           all fee math (pure functions, integer cents)
+src/lib/groups.ts            groups + VISIBILITY RULES (visibleTo(), canSee(), assertCanPostTo())
+src/lib/payments/provider.ts payment provider interface + Stripe + simulator
+src/lib/cards/issuer.ts      virtual card issuer + merchant/amount/time authorization rules
+src/lib/ai/analyzer.ts       Claude screenshot analysis + heuristic fallback + checkFoodPayment()
+src/lib/auth.ts              session cookie, requireMember(), requireAdmin()
+src/lib/actions/*.ts         Server Actions called by forms (member.ts, groups.ts, admin.ts, handoff.ts)
+src/lib/notify.ts            in-app notifications (hook point for push/SMS later)
+src/lib/storage.ts           screenshot uploads (local disk; UPLOADS_DIR env var; swap for S3/R2)
+src/lib/lan.ts               finds the PC's Wi-Fi IP (phone page, invite links in local dev)
+src/app/(member)/...         member screens (feed "/", requests, post, trips/[id], orders/[id],
+                             groups, activity, profile, scan, u/[id]). The layout enforces sign-in.
+src/app/admin/...            admin dashboard (users, communities, trips, requests, orders, cards,
+                             ratings, reports, disputes)
+src/app/join/[code]          public invite-link landing page (works signed out)
+src/app/phone                public "open on your phone" QR page
+src/app/api/uploads/[name]   serves private screenshots (only requester, runner, admin)
+src/app/api/webhooks/stripe  Stripe webhook (Issuing authorization requests, etc.)
+src/components/ActionForm.tsx  <ActionForm action hidden> + <Submit> wrap useActionState. Use
+                             them for every form. Actions return {error} or {ok} (FormState).
+installer/                   Windows demo installer (Inno Setup script, launcher, build script)
+
+
+5. CORE FLOWS AND BUSINESS RULES (do not break these)
+-----------------------------------------------------
+Money
+* All money is integer cents. Never use floats for money. Use the formatCents() helper.
+* Fees (src/lib/pricing.ts):
+  - Store runner fee by item count: 1-3 $4, 4-8 $6, 9-15 $8, 16+ $10 (+$0.50/item past 16).
+  - Store platform fee: $2 + 5% of merchandise.
+  - Restaurant runner fee: $4, or $7 for a large meal. Restaurant platform fee: $2.
+* "Holding" (formerly called escrow; the rename is complete, so keep using "holding") = an
+  authorized but not-yet-captured payment. It is captured only at handoff and the unused part is
+  released.
+
+Store order: AWAITING_PAYMENT -> PAID (holding authorized + merchant-locked virtual card
+issued) -> runner starts trip -> FOUND / NOT_FOUND / ALT_PROPOSED -> runner pays with the
+virtual card (locked to that store's merchant categories, the spending cap and a time window) ->
+RETURNING ("Back and Ready") -> requester shows QR -> runner scans -> DELIVERED -> settle ->
+COMPLETED. Settlement: requester charged actual spend + runner fee + platform fee (recomputed
+on actual spend, never above quote), the rest released, runner paid, card cancelled.
+* The spending cap is computed in code (spendingCapCents), never chosen by the AI: highest
+  plausible price + 10% buffer + 8% estimated tax, rounded up to the dollar.
+
+Restaurant order:
+* The requester orders AND PAYS in the restaurant's own app. Piggyback never pays the restaurant,
+  and the RUNNER MUST NEVER PAY FOR FOOD. Only runner fee + platform fee go into holding.
+* Joining requires the "I already paid" checkbox (prepaidConfirmed). When Claude reads the
+  confirmation screenshot, paymentStatus must be PAID. PAY_AT_PICKUP or UNCLEAR is rejected
+  (checkFoodPayment). Offline (heuristic) it is accepted as SELF_CONFIRMED and the runner sees an
+  amber "not checked automatically" badge. The result is stored in Order.analysisJson.paymentCheck.
+* If the restaurant says it isn't paid: runner taps "It isn't paid — I'm not paying" ->
+  reportFoodNotPaid(): order CANCELLED, requester charged the runner fee only, platform fee
+  waived, runner paid, admin Report filed automatically.
+* Flow: PAID -> PICKED_UP -> RETURNING -> QR handoff -> COMPLETED.
+
+Open requests: accepting creates a single-slot Trip (fromRequestId) reserved for the requester.
+After that it is the normal flow. A request posted to a group creates a trip in the same group.
+
+Groups and visibility:
+* Every query that lists or loads trips/requests for a member MUST go through visibleTo() /
+  canSee() in src/lib/groups.ts. Otherwise private group posts leak. Joining a trip and
+  accepting a request also check canSee() in service.ts.
+* PRIVATE group pages are 404 for non-members. Only the owner sees/shares a private group's
+  invite link. Any member can share a public group's link. Resetting the link invalidates the old one.
+* Groups are within one community. A user has exactly one home community (Membership.userId is unique).
+* Invite links: /join/<12-char code>. Signed-out users go through /login or /signup with
+  ?next=/join/<code>, then /onboarding, then back. Only same-site "next" paths are allowed
+  (safeNext() in actions/member.ts). Keep that check, or it becomes an open redirect.
+
+Trust & safety: two-way ratings after completion, user reports, disputes (admin can refund /
+side with runner / dismiss), suspension (cancels open trips/requests, releases holds), private
+screenshots, verified badge for community email domains.
+
+
+6. CONVENTIONS
+--------------
+* Status/enum-like columns are plain strings (portable between SQLite and Postgres). Valid values
+  are listed in comments in schema.prisma and in src/lib/constants.ts.
+* Business logic goes in src/lib (service functions that throw OrderError / GroupError with a
+  user-friendly message). Server actions only parse FormData, call the service, then
+  revalidatePath/redirect. Pages are server components that query Prisma directly for reads.
+* Every order state change: assert actor -> assert status -> update -> event() -> notify().
+* Error messages are shown to users as-is, so write them in plain, friendly language.
+* Add or adjust tests in tests/ for any rule change. Keep `npm test` and `npm run typecheck` green.
+* After changing schema.prisma: run `npx prisma generate` and `npm run db:setup` (local only).
+  Tests recreate their own DB.
+* Never commit .env, prisma/*.db, uploads/, dist/, installer/stage or installer/cache.
+* .gitignore uses "/uploads" (root only). A plain "uploads" would also hide
+  src/app/api/uploads, which happened once.
+
+
+7. ENVIRONMENT VARIABLES (.env)
+-------------------------------
+DATABASE_URL            file:./dev.db locally; postgresql://... in production
+SESSION_SECRET          long random string (signs the login cookie)
+QR_SECRET               long random string (signs handoff QR tokens)
+ANTHROPIC_API_KEY       optional; enables Claude screenshot analysis + payment verification
+STRIPE_SECRET_KEY       optional; enables real Stripe (use a TEST key until compliance review)
+STRIPE_WEBHOOK_SECRET   for /api/webhooks/stripe
+UPLOADS_DIR             optional; where screenshots are stored (default ./uploads)
+PUBLIC_URL              optional; base URL used for group invite links in production
+COOKIE_SECURE           optional; "true" forces the Secure cookie flag
+
+
+8. KNOWN GAPS / SUGGESTED NEXT WORK (highest value first)
+---------------------------------------------------------
+1. Production hosting: Postgres, S3/R2 for screenshots (src/lib/storage.ts), HTTPS (needed for
+   the phone camera QR scanner), a cron job to expire stale cards/holds and old open requests.
+2. Stripe: Issuing account approval, plus a Stripe Connect onboarding screen for runners (the
+   payout code exists; the onboarding UI does not). Payout fails without stripeAccountId.
+3. Email verification codes + password reset (currently verification = matching email domain).
+4. Push notifications (web push) behind notify(). Live updates are currently 8-second polling.
+5. Restaurant payment check when offline relies on the requester's checkbox. Consider requiring
+   an API key in production so every confirmation is verified.
+6. Groups: no group chat, no transferring ownership, no admin moderation actions for groups
+   (admin can only see them on /admin/communities), no per-group runner-fee settings.
+7. A member can only belong to one community. Multi-community membership would need Membership
+   changed to many-to-many and a community switcher.
+8. Native app wrapper (Capacitor) for App Store / Play Store.
+9. Legal: terms of service, payments compliance review, campus/community approval.
+10. "@anthropic-ai/sdk": "latest" in package.json should be pinned to a specific version.
+
+
+9. WINDOWS DEMO INSTALLER (only if you touch installer/)
+--------------------------------------------------------
+dist\Piggyback-Demo-Setup.exe is a per-user Inno Setup installer that bundles node.exe (win-x64),
+the Next.js standalone build, a seeded SQLite DB and installer/launcher.mjs. The launcher keeps
+data in %LOCALAPPDATA%\Piggyback Demo, reseeds when the data is >12h old or when a new version's
+DB layout differs, picks a free port in 3400-3419 and opens /phone. Demo mode is always test mode
+(Stripe off).
