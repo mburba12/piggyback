@@ -236,7 +236,9 @@ export async function rejectPayoutAction(_: FormState, fd: FormData): Promise<Fo
 export async function setChargebackStatusAction(id: string, status: "WON" | "LOST" | "ACCEPTED") {
   const admin = await requireAdmin();
   const c = await db.chargeback.update({ where: { id }, data: { status } });
-  if (status !== "LOST") await releaseOrderHolds(c.orderId);
+  if (status !== "LOST" && c.orderId) {
+  await releaseOrderHolds(c.orderId);
+}
   await audit("ADMIN_CHARGEBACK", { userId: c.userId, actorId: admin.id, detail: `${c.providerRef} → ${status}` });
   revalidatePath("/admin/review");
 }
