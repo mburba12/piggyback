@@ -7,3 +7,4 @@ dist/
 .vercel/
 installer/stage/
 installer/stage/
+data/*.csv
