@@ -3,9 +3,12 @@ import { db } from "@/lib/db";
 
 export async function GET(request: Request) {
   const q =
-    new URL(request.url).searchParams.get("q")?.trim() ?? "";
+    new URL(request.url)
+      .searchParams
+      .get("q")
+      ?.trim() ?? "";
 
-  if (!q) {
+  if (q.length < 2) {
     return NextResponse.json([]);
   }
 
@@ -16,27 +19,27 @@ export async function GET(request: Request) {
         {
           name: {
             contains: q,
-            mode: "insensitive",
           },
         },
         {
           city: {
             contains: q,
-            mode: "insensitive",
           },
         },
         {
           slug: {
             contains: q,
-            mode: "insensitive",
           },
         },
       ],
     },
+    take: 20,
+    orderBy: {
+      name: "asc",
+    },
     include: {
       subgroups: true,
     },
-    take: 20,
   });
 
   return NextResponse.json(results);
