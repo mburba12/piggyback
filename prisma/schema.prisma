@@ -5,11 +5,10 @@
 // engineType "client" + better-sqlite3 adapter: no native Prisma query engine, so it runs on ARM64 Windows too.
 generator client {
   provider   = "prisma-client-js"
-  engineType = "client"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

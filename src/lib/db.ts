@@ -1,29 +1,13 @@
 import { PrismaClient } from "@prisma/client";
-import { PrismaBetterSQLite3 } from "@prisma/adapter-better-sqlite3";
-import path from "node:path";
-
-function resolveSqliteUrl(): string {
- const url = process.env.DATABASE_URL ?? "file:./dev.db";
- const file = url.replace(/^file:/, "");
- return path.isAbsolute(file)
-   ? file
-   : path.join(process.cwd(), "prisma", file);
-}
-
-function create() {
- const adapter = new PrismaBetterSQLite3({
-   url: resolveSqliteUrl(),
- });
-
- return new PrismaClient({ adapter } as any);
-}
 
 const g = globalThis as unknown as {
- __prisma?: ReturnType<typeof create>;
+  __prisma?: PrismaClient;
 };
 
-export const db = g.__prisma ?? create();
+export const db =
+  g.__prisma ??
+  new PrismaClient();
 
 if (process.env.NODE_ENV !== "production") {
- g.__prisma = db;
+  g.__prisma = db;
 }
