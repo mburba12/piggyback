@@ -19,6 +19,7 @@ model Community {
   kind         String        @default("UNIVERSITY") // UNIVERSITY | APARTMENT | NEIGHBORHOOD | HOA | MILITARY | OFFICE | OTHER
   emailDomain  String? // members with this email domain are auto-verified
   city         String?
+  zipCode      String?
   active       Boolean       @default(true)
   createdAt    DateTime      @default(now())
   subgroups    Subgroup[]
