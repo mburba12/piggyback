@@ -28,7 +28,9 @@ export default function CommunitySearch() {
       `/api/community-search?q=${encodeURIComponent(value)}`
     );
 
-    setResults(await res.json());
+    const data = await res.json();
+
+    setResults(data);
   }
 
   return (
@@ -37,6 +39,7 @@ export default function CommunitySearch() {
         value={query}
         onChange={(e) => search(e.target.value)}
         placeholder="Search school, city, or ZIP code..."
+        autoComplete="off"
       />
 
       <select
