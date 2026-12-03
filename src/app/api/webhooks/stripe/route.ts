@@ -26,7 +26,17 @@ export async function POST(req: Request) {
 
   let event: Stripe.Event;
   try {
-    event = stripe.webhooks.constructEvent(await req.text(), req.headers.get("stripe-signature") ?? "", secret);
+    // Stripe sends "your account" and "connected accounts" events from two destinations, each with
+    // its own signing secret: STRIPE_WEBHOOK_SECRET may hold both, comma-separated.
+    const body = await req.text();
+    const sig = req.headers.get("stripe-signature") ?? "";
+    const secrets = secret.split(",").map((s) => s.trim()).filter(Boolean);
+    let found: Stripe.Event | null = null;
+    for (const s of secrets) {
+      try { found = stripe.webhooks.constructEvent(body, sig, s); break; } catch { /* try the next secret */ }
+    }
+    if (!found) throw new Error("bad signature");
+    event = found;
   } catch {
     return new NextResponse("Bad signature", { status: 400 });
   }
