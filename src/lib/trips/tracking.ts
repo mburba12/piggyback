@@ -80,17 +80,21 @@ export interface ReceiptCheck { name: string; ok: boolean; detail: string }
  * Runner uploads the receipt. Claude Haiku reads it when a key is set; typed amounts are used
  * otherwise (and override what was read). Checks: merchant, time, GPS, amount, items.
  */
-export async function submitReceipt(userId: string, tripId: string, input: { photo: File | null; totalCents?: number | null; taxCents?: number | null; lat?: number | null; lng?: number | null }) {
+export async function submitReceipt(userId: string, tripId: string, input: { photo: File | null; totalCents?: number | null; taxCents?: number | null; lat?: number | null; lng?: number | null; itemCents?: Record<string, number | null> }) {
   const trip = await runnerTrip(userId, tripId);
   if (trip.kind !== "STORE") throw new OrderError("Receipts are for store trips");
+  const waiting = await db.order.count({ where: { tripId, kind: "STORE", status: { in: ["SHOPPING", "ALT_PROPOSED"] } } });
+  if (waiting) throw new OrderError("Mark every order found / not found (and wait for alternative answers) before the receipt");
   const upload = await saveUpload(input.photo);
   const read = upload ? await readReceipt(upload.image) : null;
   const totalCents = input.totalCents ?? read?.totalCents ?? 0;
   if (!totalCents || totalCents <= 0) throw new OrderError("Enter the receipt total (or upload a clear photo)");
   const taxCents = input.taxCents ?? read?.taxCents ?? 0;
 
-  const orders = await db.order.findMany({ where: { tripId, kind: "STORE" }, include: { card: true }, orderBy: { createdAt: "asc" } });
-  const cardSpend = orders.reduce((s, o) => s + (o.card?.spentCents ?? 0), 0);
+  const orders = await db.order.findMany({ where: { tripId, kind: "STORE", status: { in: ["FOUND", "ALT_APPROVED"] } }, include: { card: true }, orderBy: { createdAt: "asc" } });
+  if (!orders.length) throw new OrderError("No found items on this trip");
+  const tripCard = await db.virtualCard.findUnique({ where: { tripId } });
+  const cardSpend = tripCard ? tripCard.spentCents : orders.reduce((s, o) => s + (o.card?.spentCents ?? 0), 0);
   const lines = read ? matchLines(read.lines, orders) : [];
   const purchasedAt = read?.purchasedAt ? new Date(read.purchasedAt) : null;
   const here = input.lat != null && input.lng != null ? { lat: input.lat, lng: input.lng } : null;
@@ -113,6 +117,26 @@ export async function submitReceipt(userId: string, tripId: string, input: { pho
   }
   checks.push({ name: "amount", ok: cardSpend === 0 || Math.abs(totalCents - cardSpend) <= Math.max(50, cardSpend * 0.02), detail: `Receipt ${formatCents(totalCents)}, card spend ${formatCents(cardSpend)}` });
 
+  // Each order's share: typed price, else matched receipt lines, else split by the estimates.
+  const merchCents = Math.max(0, totalCents - taxCents);
+  const share: Record<string, number> = {};
+  for (const o of orders) {
+    const typed = input.itemCents?.[o.id];
+    const matched = lines.filter((l) => l.orderId === o.id).reduce((x, l) => x + l.cents, 0);
+    if (typed != null && typed >= 0) share[o.id] = typed;
+    else if (matched > 0) share[o.id] = matched;
+  }
+  const rest = orders.filter((o) => share[o.id] == null);
+  if (rest.length) {
+    const left = Math.max(0, merchCents - Object.values(share).reduce((a, b) => a + b, 0));
+    const est = (o: (typeof orders)[number]) => o.alternativePriceCents ?? o.merchandiseEstCents ?? 1;
+    Object.assign(share, allocateTax(left, rest.map((o) => ({ id: o.id, cents: Math.max(1, est(o)) }))));
+  }
+  const tax = allocateTax(taxCents, orders.map((o) => ({ id: o.id, cents: share[o.id] })));
+  const spend = Object.fromEntries(orders.map((o) => [o.id, share[o.id] + tax[o.id]]));
+  const overCap = orders.filter((o) => spend[o.id] > o.spendingCapCents);
+  checks.push({ name: "limits", ok: overCap.length === 0, detail: overCap.length ? `${overCap.length} order(s) over their price limit` : "every order within its price limit" });
+
   const status = checks.every((c) => c.ok) ? "SUBMITTED" : "FLAGGED";
   const r = await db.receipt.create({
     data: {
@@ -121,7 +145,11 @@ export async function submitReceipt(userId: string, tripId: string, input: { pho
       source: read ? "claude" : "manual", lat: here?.lat ?? null, lng: here?.lng ?? null, checksJson: JSON.stringify(checks), status,
     },
   });
-  return { receipt: r, checks };
+  for (const o of orders) {
+    await db.order.update({ where: { id: o.id }, data: { actualSpendCents: spend[o.id] } });
+    await db.orderEvent.create({ data: { orderId: o.id, actorId: userId, type: "RECEIPT", detail: `Your share of the receipt: ${formatCents(share[o.id])} + ${formatCents(tax[o.id])} tax` } });
+  }
+  return { receipt: r, checks, spend };
 }
 
 /**

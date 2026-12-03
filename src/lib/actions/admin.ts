@@ -153,8 +153,9 @@ export async function freezeCardAction(cardId: string) {
   const card = await db.virtualCard.findUniqueOrThrow({ where: { id: cardId } });
   await cardIssuer().cancel(card.providerRef);
   await db.virtualCard.update({ where: { id: cardId }, data: { status: "CANCELLED" } });
-  await db.orderEvent.create({ data: { orderId: card.orderId, type: "CARD_FROZEN", detail: "Cancelled by admin" } });
-  await audit("ADMIN_CARD_FROZEN", { actorId: admin.id, detail: `•${card.last4} (order ${card.orderId})` });
+  const orderIds = card.orderId ? [card.orderId] : (await db.order.findMany({ where: { tripId: card.tripId ?? "-" }, select: { id: true } })).map((o) => o.id);
+  for (const orderId of orderIds) await db.orderEvent.create({ data: { orderId, type: "CARD_FROZEN", detail: "Cancelled by admin" } });
+  await audit("ADMIN_CARD_FROZEN", { actorId: admin.id, detail: `•${card.last4} (${card.tripId ? `trip ${card.tripId}` : `order ${card.orderId}`})` });
   revalidatePath("/admin/cards");
 }
 

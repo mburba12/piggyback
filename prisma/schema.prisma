@@ -162,6 +162,7 @@ model Trip {
   storeLng       Float?
   locations      TripLocation[]
   receipts       Receipt[]
+  card           VirtualCard?
 
   @@index([communityId, status, departureAt])
 }
@@ -272,8 +273,11 @@ model LedgerEntry {
 
 model VirtualCard {
   id                 String              @id @default(cuid())
-  orderId            String              @unique
-  order              Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  // One card per store trip (spec). orderId is only set on cards issued before the switch.
+  tripId             String?             @unique
+  trip               Trip?               @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  orderId            String?             @unique
+  order              Order?              @relation(fields: [orderId], references: [id], onDelete: Cascade)
   provider           String // stripe_issuing | simulated
   providerRef        String
   last4              String

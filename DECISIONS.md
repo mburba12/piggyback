@@ -280,10 +280,13 @@ change.
      product screenshot price checks → Claude Opus 5.5 with web search (needs current prices);
      no key → manual totals and the offline estimate. No separate OCR service (Google Vision,
      Textract) is needed: they cost more per receipt and still need a model to structure the text.
-106. **One virtual card per order (kept), not per trip.** The spec asks for one card per trip.
-     Per-order cards give each customer their own limit and make the receipt check simpler;
-     recommendation: keep per-order cards until runners report that several taps at the register
-     is a problem, then switch (schema change: card `tripId`).
+106. **One virtual card per store trip** (spec; chosen by you over per-order cards). Issued when
+     the runner taps "I'm leaving now", limited to the sum of the paid orders' price limits, locked
+     to the store and a time window. One checkout, one tap. When an order drops out its price limit
+     comes off the card; the card is cancelled once no order still needs it. The receipt splits the
+     spend: typed price per customer, else matched receipt lines, else by each order's estimate;
+     tax is split by share. Each order's share over its own limit flags the receipt. Cards issued
+     before the switch keep working as per-order cards. Stripe cardholder is reused per runner.
 107. **Hidden admin.** Every admin page and admin API returns the normal 404 to anyone who isn't a
      signed-in admin, admin pages are `noindex`, and the member app never links to them (except
      an admin's own profile). The demo-login list no longer mentions the admin account.
@@ -305,8 +308,9 @@ change.
 
 ## Not done / needs you
 
-* **Run `prisma/sql/2026-12-03-holds-gps-receipts-admin.sql` on Neon** before deploying this
-  version (after the 2026-11-30 file). Then create the company admin (docs/OPERATIONS.md §7).
+* **Run `prisma/sql/2026-12-03-holds-gps-receipts-admin.sql`, then
+  `prisma/sql/2026-12-04-card-per-trip.sql` on Neon** before deploying this version (after the
+  2026-11-30 file). Then create the company admin (docs/OPERATIONS.md §7).
 * **Stripe webhook:** add `payment_intent.amount_capturable_updated` and `payment_intent.canceled`.
 
 * **Run `prisma/sql/2026-11-30-upload-table.sql` on Neon** before deploying this version

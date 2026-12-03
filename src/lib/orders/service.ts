@@ -40,7 +40,7 @@ async function event(orderId: string, actorId: string | null, type: string, deta
 async function loadOrder(orderId: string) {
   const order = await db.order.findUnique({
     where: { id: orderId },
-    include: { trip: { include: { runner: true } }, requester: true, holding: true, card: true, openRequest: true },
+    include: { trip: { include: { runner: true, card: true } }, requester: true, holding: true, card: true, openRequest: true },
   });
   if (!order) throw new OrderError("Order not found");
   return order;
@@ -311,21 +311,48 @@ async function afterPaid(orderId: string) {
     return;
   }
   const o = withTrip(order);
-  if (o.kind === "STORE") await issueCard(o);
   const trip = await db.trip.findUniqueOrThrow({ where: { id: o.tripId } });
   if ((await slotsUsed(trip.id)) >= trip.maxSlots && trip.status === "OPEN") await db.trip.update({ where: { id: trip.id }, data: { status: "FULL" } });
   await notify(o.trip.runnerId, "New paid order", `${o.requester.name} joined your ${o.trip.destination} trip (paid)`, `/orders/${orderId}`);
 }
 
-async function issueCard(order: TripOrder) {
-  if (order.card) return;
-  const expiresAt = new Date(order.trip.departureAt.getTime() + CARD_TTL_HOURS_AFTER_DEPARTURE * 3600_000);
+const SHOPPING_OPEN = ["SHOPPING", "FOUND", "ALT_PROPOSED", "ALT_APPROVED"];
+
+/**
+ * One virtual card per store trip, issued when the runner leaves. Limit = the sum of the paid
+ * orders' price limits, so one tap at the register covers everyone.
+ */
+async function issueTripCard(tripId: string) {
+  const trip = await db.trip.findUniqueOrThrow({ where: { id: tripId }, include: { runner: true, card: true, orders: { where: { kind: "STORE", status: "SHOPPING" } } } });
+  if (trip.card || trip.kind !== "STORE" || !trip.orders.length) return;
+  const limitCents = trip.orders.reduce((s, o) => s + o.spendingCapCents, 0);
+  const expiresAt = new Date(Math.max(Date.now(), trip.departureAt.getTime()) + CARD_TTL_HOURS_AFTER_DEPARTURE * 3600_000);
   const issuer = cardIssuer();
-  const card = await issuer.issue({ orderId: order.id, runnerName: order.trip.runner.name, runnerEmail: order.trip.runner.email, merchant: order.trip.destination, limitCents: order.spendingCapCents, expiresAt });
+  const card = await issuer.issue({ tripId, runnerName: trip.runner.name, runnerEmail: trip.runner.email, merchant: trip.destination, limitCents, expiresAt });
   await db.virtualCard.create({
-    data: { orderId: order.id, provider: issuer.name, providerRef: card.ref, last4: card.last4, merchantName: order.trip.destination, merchantCategories: card.categories.join(","), limitCents: order.spendingCapCents, expiresAt },
+    data: { tripId, provider: issuer.name, providerRef: card.ref, last4: card.last4, merchantName: trip.destination, merchantCategories: card.categories.join(","), limitCents, expiresAt },
   });
-  await event(order.id, null, "CARD_ISSUED", `Card •${card.last4}: ${order.trip.destination} only, max ${formatCents(order.spendingCapCents)}, expires ${expiresAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`);
+  for (const o of trip.orders) {
+    await event(o.id, null, "CARD_ISSUED", `Trip card •${card.last4}: ${trip.destination} only, max ${formatCents(limitCents)} for ${trip.orders.length} order${trip.orders.length === 1 ? "" : "s"}, expires ${expiresAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`);
+  }
+}
+
+/**
+ * An order left the trip (cancelled / not found / delivered). Cancel the trip card when no order
+ * still needs it; otherwise lower its limit by the dropped order's price limit.
+ */
+async function updateTripCard(tripId: string, dropCapCents = 0) {
+  const card = await db.virtualCard.findUnique({ where: { tripId } });
+  if (!card || card.status !== "ACTIVE") return;
+  const open = await db.order.count({ where: { tripId, kind: "STORE", status: { in: SHOPPING_OPEN } } });
+  if (open === 0) {
+    await cardIssuer().cancel(card.providerRef);
+    await db.virtualCard.update({ where: { id: card.id }, data: { status: "CANCELLED" } });
+  } else if (dropCapCents > 0) {
+    const limitCents = Math.max(card.spentCents, card.limitCents - dropCapCents);
+    await cardIssuer().setLimit(card.providerRef, limitCents);
+    await db.virtualCard.update({ where: { id: card.id }, data: { limitCents } });
+  }
 }
 
 /** Webhook: a bank debit that was "processing" finally failed. */
@@ -381,6 +408,7 @@ export async function startTrip(userId: string, tripId: string) {
     await event(o.id, userId, "TRIP_STARTED");
     await notify(o.requesterId, "Your runner is on the way", `The ${trip.destination} trip just left`, `/orders/${o.id}`);
   }
+  await issueTripCard(tripId);
   // Unpaid joins are dropped once the trip leaves (nothing was charged).
   for (const o of trip.orders.filter((o) => o.status === "AWAITING_PAYMENT")) {
     await closeOrder(await loadOrder(o.id), "CANCELLED", null, "Trip left before payment");
@@ -428,10 +456,10 @@ export async function respondToAlternative(userId: string, orderId: string, appr
 }
 
 /** Dev/demo stand-in for a real card swipe (production: Stripe issuing_authorization webhook). */
-export async function simulateCardPurchase(userId: string, orderId: string, merchantName: string, amountCents: number) {
-  const order = assertRunner(await loadOrder(orderId), userId);
-  if (!order.card) throw new OrderError("No card on this order");
-  return recordCardAuthorization(order.card.id, merchantName, amountCents);
+export async function simulateCardPurchase(userId: string, tripId: string, merchantName: string, amountCents: number) {
+  const card = await db.virtualCard.findUnique({ where: { tripId }, include: { trip: true } });
+  if (!card || card.trip?.runnerId !== userId) throw new OrderError("No card on this trip");
+  return recordCardAuthorization(card.id, merchantName, amountCents);
 }
 
 export async function recordCardAuthorization(cardId: string, merchantName: string, amountCents: number) {
@@ -440,9 +468,12 @@ export async function recordCardAuthorization(cardId: string, merchantName: stri
   await db.cardAuthorization.create({ data: { cardId, merchantName, amountCents, approved: decision.approved, reason: decision.reason } });
   if (decision.approved) {
     await db.virtualCard.update({ where: { id: cardId }, data: { spentCents: { increment: amountCents } } });
-    await db.order.update({ where: { id: card.orderId }, data: { actualSpendCents: card.spentCents + amountCents } });
+    // Legacy per-order card: the order's spend is the card's spend. Trip cards: the receipt splits it.
+    if (card.orderId) await db.order.update({ where: { id: card.orderId }, data: { actualSpendCents: card.spentCents + amountCents } });
   }
-  await event(card.orderId, null, decision.approved ? "CARD_APPROVED" : "CARD_DECLINED", `${merchantName} ${formatCents(amountCents)}${decision.reason ? ` — ${decision.reason}` : ""}`);
+  const detail = `${merchantName} ${formatCents(amountCents)}${decision.reason ? ` — ${decision.reason}` : ""}`;
+  const orderIds = card.orderId ? [card.orderId] : (await db.order.findMany({ where: { tripId: card.tripId!, kind: "STORE", status: { in: SHOPPING_OPEN } }, select: { id: true } })).map((o) => o.id);
+  for (const id of orderIds) await event(id, null, decision.approved ? "CARD_APPROVED" : "CARD_DECLINED", detail);
   return decision;
 }
 
@@ -496,9 +527,8 @@ export async function markReturning(userId: string, orderId: string, etaMinutes:
   const order = assertRunner(await loadOrder(orderId), userId);
   if (order.kind === "STORE") {
     assertStatus(order, "FOUND", "ALT_APPROVED");
-    if (!order.actualSpendCents) throw new OrderError("Pay with the Piggyback card before marking Back and Ready");
     const receipt = await db.receipt.findFirst({ where: { tripId: order.trip.id, status: { not: "REJECTED" } } });
-    if (!receipt) throw new OrderError("Upload the store receipt before marking Back and Ready");
+    if (!receipt || order.actualSpendCents == null) throw new OrderError("Pay with the trip card and upload the receipt on the trip page before marking Back and Ready");
   } else {
     assertStatus(order, "PICKED_UP");
   }
@@ -565,7 +595,7 @@ async function settle(orderId: string) {
   }
 
   const backType = await returnMoney(holding, kept, refund, `${orderId}-settle`);
-  if (order.card) {
+  if (order.card && order.card.status === "ACTIVE") {
     await cardIssuer().cancel(order.card.providerRef);
     await db.virtualCard.update({ where: { id: order.card.id }, data: { status: "CANCELLED" } });
   }
@@ -576,7 +606,7 @@ async function settle(orderId: string) {
       status: "SETTLED", capturedCents: kept, releasedCents: refund, runnerPayoutCents: order.runnerFeeCents, platformFeeCents: platformFee, merchantSpendCents: merchantSpend,
       ledger: {
         create: [
-          ...(merchantSpend ? [{ type: "MERCHANT_SPEND", amountCents: merchantSpend, memo: `Paid to ${order.trip.destination} with the order's virtual card` }] : []),
+          ...(merchantSpend ? [{ type: "MERCHANT_SPEND", amountCents: merchantSpend, memo: `Paid to ${order.trip.destination} with the trip's virtual card (this order's share of the receipt)` }] : []),
           { type: "RUNNER_EARNING", amountCents: order.runnerFeeCents, memo: `Runner fee → ${order.trip.runner.name} (earnings, 24-hour review)` },
           { type: "PLATFORM_FEE", amountCents: platformFee, memo: "Piggyback fee" },
           ...(refund ? [{ type: backType, amountCents: refund, memo: backType === "RELEASE" ? "Unused part of the hold released (never charged)" : "Unused amount refunded to customer" }] : []),
@@ -590,6 +620,7 @@ async function settle(orderId: string) {
   await notify(order.requesterId, "Delivered — rate your runner", refund ? `Final total ${formatCents(kept)}. ${backType === "RELEASE" ? `The other ${formatCents(refund)} of the hold was released.` : `${formatCents(refund)} is on its way back to you.`}` : `Final total ${formatCents(kept)}.`, `/orders/${orderId}`);
   await notify(order.trip.runnerId, `You earned ${formatCents(order.runnerFeeCents)}`, "It'll be available after the 24-hour review. Rate your customer!", `/wallet`);
 
+  await updateTripCard(order.tripId);
   const open = await db.order.count({ where: { tripId: order.tripId, status: { notIn: [...CLOSED, "COMPLETED"] } } });
   if (open === 0 && order.trip.status === "IN_PROGRESS") await db.trip.update({ where: { id: order.tripId }, data: { status: "COMPLETED" } });
 }
@@ -601,7 +632,8 @@ async function settle(orderId: string) {
 async function closeOrder(order: LoadedOrder, status: string, actorId: string | null, detail: string) {
   const h = order.holding;
   if (h && CHARGED.includes(h.status)) {
-    const spent = order.card?.spentCents ?? 0;
+    // Money already spent at the store for this order: its receipt share (trip card) or its own card.
+    const spent = order.actualSpendCents ?? order.card?.spentCents ?? 0;
     const amount = Math.max(0, h.authorizedCents - h.releasedCents - spent);
     const backType = await returnMoney(h, Math.min(spent, h.authorizedCents), amount, `${order.id}-close`);
     await db.holding.update({
@@ -616,6 +648,7 @@ async function closeOrder(order: LoadedOrder, status: string, actorId: string | 
     await db.virtualCard.update({ where: { id: order.card.id }, data: { status: "CANCELLED" } });
   }
   await db.order.update({ where: { id: order.id }, data: { status, shoppingResult: status === "NOT_FOUND" ? "NOT_FOUND" : order.shoppingResult } });
+  if (order.tripId && order.kind === "STORE") await updateTripCard(order.tripId, order.spendingCapCents);
   await event(order.id, actorId, status, detail);
   if (order.trip?.status === "FULL") await db.trip.update({ where: { id: order.trip.id }, data: { status: "OPEN" } });
   if (order.openRequest && ["DRAFT", "OPEN", "ACCEPTED"].includes(order.openRequest.status)) {
@@ -773,7 +806,6 @@ export async function acceptOpenRequest(userId: string, communityId: string, req
     return t;
   });
   const order = withTrip(await loadOrder(orderId));
-  if (order.kind === "STORE") await issueCard(order);
   await event(orderId, userId, "ACCEPTED", `${order.trip.runner.name} accepted — leaving ${departureAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`);
   await notify(req.creatorId, "Your request was accepted", `${order.trip.runner.name} is going to ${req.destination} for you. You're all paid — just watch for updates.`, `/orders/${orderId}`);
   return trip;

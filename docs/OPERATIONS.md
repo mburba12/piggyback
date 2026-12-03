@@ -56,6 +56,7 @@ npm test           # uses TEST_DATABASE_URL, which is wiped on every run
 Pending, in this order. **Run them before deploying this version**:
 1. `prisma/sql/2026-11-30-upload-table.sql` (screenshots table)
 2. `prisma/sql/2026-12-03-holds-gps-receipts-admin.sql` (card holds, GPS, receipts, usernames)
+3. `prisma/sql/2026-12-04-card-per-trip.sql` (one virtual card per trip)
 
 ## 4. Scheduled jobs
 

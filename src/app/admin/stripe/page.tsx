@@ -38,7 +38,7 @@ export default async function StripePage() {
           {row("Payments (PaymentIntents, manual capture)", "Customer authorization hold at order time; capture of the real amount at delivery; the rest is released")}
           {row("SetupIntents + Payment Element", "Saving a member's card or bank (Stripe keeps the numbers)")}
           {row("Connect (Express accounts)", "Runner onboarding, identity checks (KYC), weekly and instant payouts")}
-          {row("Issuing", "One virtual card per order, locked to the store, amount and time")}
+          {row("Issuing", "One virtual card per store trip, locked to the store, the trip's total price limit and time")}
           {row("Radar", "Card fraud screening (on by default)")}
         </tbody>
       </table>

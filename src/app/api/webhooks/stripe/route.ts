@@ -48,7 +48,8 @@ export async function POST(req: Request) {
     const card = await db.virtualCard.findFirst({ where: { providerRef: cardId } });
     // Reconcile: the captured amount can differ slightly from the authorization (e.g. tips do not apply in stores, but partial captures can).
     if (card && tx.type === "capture") {
-      await db.orderEvent.create({ data: { orderId: card.orderId, type: "CARD_CAPTURED", detail: `${tx.merchant_data.name} ${(Math.abs(tx.amount) / 100).toFixed(2)}` } });
+      const orderIds = card.orderId ? [card.orderId] : (await db.order.findMany({ where: { tripId: card.tripId ?? "-", kind: "STORE" }, select: { id: true } })).map((o) => o.id);
+      for (const orderId of orderIds) await db.orderEvent.create({ data: { orderId, type: "CARD_CAPTURED", detail: `${tx.merchant_data.name} ${(Math.abs(tx.amount) / 100).toFixed(2)}` } });
     }
   }
 

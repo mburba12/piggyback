@@ -35,13 +35,14 @@ describe("store trip — full flow", () => {
     expect(order.spendingCapCents).toBeGreaterThanOrEqual(1799);
 
     await svc.payOrder(requester, order.id);
-    const card = await db.virtualCard.findUniqueOrThrow({ where: { orderId: order.id } });
-    expect(card.merchantName).toBe("Target");
-    expect(card.limitCents).toBe(order.spendingCapCents);
+    expect(await db.virtualCard.count({ where: { tripId: trip.id } })).toBe(0); // issued when the runner leaves
     expect((await db.holding.findUniqueOrThrow({ where: { orderId: order.id } })).status).toBe("CHARGED");
 
     expect((await db.holding.findUniqueOrThrow({ where: { orderId: order.id } })).captureMethod).toBe("MANUAL");
     await svc.startTrip(runner, trip.id);
+    const card = await db.virtualCard.findUniqueOrThrow({ where: { tripId: trip.id } });
+    expect(card.merchantName).toBe("Target");
+    expect(card.limitCents).toBe(order.spendingCapCents);
     await recordLocation(runner, trip.id, { lat: 41.15, lng: -87.88 });
     await expect(recordLocation(requester, trip.id, { lat: 41.15, lng: -87.88 })).rejects.toThrow(/runner/);
     const loc = await orderLocation(requester, order.id);
@@ -52,14 +53,16 @@ describe("store trip — full flow", () => {
     await svc.markFound(runner, order.id);
 
     // wrong merchant and over-cap are declined; correct swipe approved
-    expect((await svc.simulateCardPurchase(runner, order.id, "WALMART #1", 500)).approved).toBe(false);
-    expect((await svc.simulateCardPurchase(runner, order.id, "TARGET T-2201", order.spendingCapCents + 1)).approved).toBe(false);
-    expect((await svc.simulateCardPurchase(runner, order.id, "TARGET T-2201", 1943)).approved).toBe(true);
+    expect((await svc.simulateCardPurchase(runner, trip.id, "WALMART #1", 500)).approved).toBe(false);
+    expect((await svc.simulateCardPurchase(runner, trip.id, "TARGET T-2201", order.spendingCapCents + 1)).approved).toBe(false);
+    await expect(svc.simulateCardPurchase(requester, trip.id, "TARGET T-2201", 100)).rejects.toThrow();
+    expect((await svc.simulateCardPurchase(runner, trip.id, "TARGET T-2201", 1943)).approved).toBe(true);
 
     await expect(svc.markReturning(runner, order.id, 10)).rejects.toThrow(/receipt/);
     await expect(submitReceipt(runner, trip.id, { photo: null })).rejects.toThrow(/total/);
     const rec = await submitReceipt(runner, trip.id, { photo: null, totalCents: 1943, taxCents: 143, lat: 41.151, lng: -87.881 });
     expect(rec.receipt.status).toBe("SUBMITTED");
+    expect(rec.spend[order.id]).toBe(1943);
     await svc.markReturning(runner, order.id, 10);
     await expect(svc.issueHandoffCode(runner, order.id)).rejects.toThrow(/requester/);
     const code = await svc.issueHandoffCode(requester, order.id);
@@ -68,9 +71,9 @@ describe("store trip — full flow", () => {
     await svc.confirmHandoff(runner, { payload: code.payload });
     await expect(svc.confirmHandoff(runner, { payload: code.payload })).rejects.toThrow(/already used/);
 
-    const done = await db.order.findUniqueOrThrow({ where: { id: order.id }, include: { holding: true, card: true } });
+    const done = await db.order.findUniqueOrThrow({ where: { id: order.id }, include: { holding: true } });
     expect(done.status).toBe("COMPLETED");
-    expect(done.card!.status).toBe("CANCELLED");
+    expect((await db.virtualCard.findUniqueOrThrow({ where: { tripId: trip.id } })).status).toBe("CANCELLED");
     expect(done.holding!.status).toBe("SETTLED");
     expect(done.holding!.capturedCents).toBe(1943 + 400 + done.platformFeeCents);
     expect(done.holding!.capturedCents + done.holding!.releasedCents).toBe(done.holding!.authorizedCents);
@@ -91,19 +94,49 @@ describe("store trip — full flow", () => {
     await svc.payOrder(requester, a.id);
     await svc.payOrder(other, b.id);
     await svc.startTrip(runner, trip.id);
+    const card = await db.virtualCard.findUniqueOrThrow({ where: { tripId: trip.id } });
+    expect(card.limitCents).toBe(a.spendingCapCents + b.spendingCapCents); // one card for both orders
 
     await expect(svc.proposeAlternative(runner, a.id, "Generic ibuprofen", 99999)).rejects.toThrow(/cap/);
     await svc.proposeAlternative(runner, a.id, "Generic ibuprofen", 599);
     await svc.respondToAlternative(requester, a.id, false);
-    const ra = await db.order.findUniqueOrThrow({ where: { id: a.id }, include: { holding: true, card: true } });
+    const ra = await db.order.findUniqueOrThrow({ where: { id: a.id }, include: { holding: true } });
     expect(ra.status).toBe("CANCELLED");
     expect(ra.holding!.status).toBe("REFUNDED");
-    expect(ra.card!.status).toBe("CANCELLED");
+    const after = await db.virtualCard.findUniqueOrThrow({ where: { tripId: trip.id } });
+    expect(after.status).toBe("ACTIVE");
+    expect(after.limitCents).toBe(b.spendingCapCents); // limit lowered when an order drops out
 
     await svc.markNotFound(runner, b.id);
     const rb = await db.order.findUniqueOrThrow({ where: { id: b.id }, include: { holding: true } });
     expect(rb.status).toBe("NOT_FOUND");
     expect(rb.holding!.status).toBe("REFUNDED");
+    expect((await db.virtualCard.findUniqueOrThrow({ where: { tripId: trip.id } })).status).toBe("CANCELLED"); // nobody left
+  });
+
+  it("one trip card, one tap, receipt split across two customers", async () => {
+    await db.user.update({ where: { id: runner }, data: { trustOverride: "TRUSTED" } });
+    const trip = await db.trip.create({ data: { communityId, runnerId: runner, kind: "STORE", destination: "Target", departureAt: soon(), maxSlots: 3, runnerFeeCents: 400 } });
+    const a = await svc.joinStoreTrip({ userId: requester, communityId, tripId: trip.id, screenshot: shot(), notes: "Socks $10.00", itemCount: 1 });
+    const b = await svc.joinStoreTrip({ userId: other, communityId, tripId: trip.id, screenshot: shot(), notes: "Lamp $30.00", itemCount: 1 });
+    await svc.payOrder(requester, a.id);
+    await svc.payOrder(other, b.id);
+    await svc.startTrip(runner, trip.id);
+    await svc.markFound(runner, a.id);
+    await svc.markFound(runner, b.id);
+    expect((await svc.simulateCardPurchase(runner, trip.id, "TARGET 1", 4320)).approved).toBe(true);
+    const r = await submitReceipt(runner, trip.id, { photo: null, totalCents: 4320, taxCents: 320 });
+    expect(r.spend[a.id] + r.spend[b.id]).toBe(4320);
+    expect(r.spend[b.id]).toBeGreaterThan(r.spend[a.id]);
+    await svc.markReturning(runner, a.id, 5);
+    await svc.markReturning(runner, b.id, 5);
+    for (const [who, o] of [[requester, a], [other, b]] as const) {
+      const code = await svc.issueHandoffCode(who, o.id);
+      await svc.confirmHandoff(runner, { payload: code.payload });
+    }
+    const done = await db.order.findMany({ where: { tripId: trip.id }, include: { holding: true } });
+    expect(done.every((o) => o.status === "COMPLETED")).toBe(true);
+    expect(done.reduce((s, o) => s + o.holding!.merchantSpendCents, 0)).toBe(4320);
   });
 
   it("enforces slot capacity", async () => {
@@ -177,9 +210,10 @@ describe("open requests", () => {
     const trip = await svc.acceptOpenRequest(runner, communityId, reqId, soon());
     expect(trip.maxSlots).toBe(1);
     await expect(svc.acceptOpenRequest(other, communityId, reqId, soon())).rejects.toThrow(/already accepted/);
-    const order = await db.order.findUniqueOrThrow({ where: { id: draft.id }, include: { card: true } });
+    const order = await db.order.findUniqueOrThrow({ where: { id: draft.id } });
     expect(order.tripId).toBe(trip.id);
-    expect(order.card?.merchantName).toBe("Target");
+    await svc.startTrip(runner, trip.id);
+    expect((await db.virtualCard.findUniqueOrThrow({ where: { tripId: trip.id } })).merchantName).toBe("Target");
   });
 });
 

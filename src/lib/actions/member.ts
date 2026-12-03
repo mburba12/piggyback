@@ -89,6 +89,34 @@ export async function cancelTripAction(tripId: string) {
   redirect("/activity");
 }
 
+/** Runner actions on the whole trip: test card tap, receipt. */
+export async function tripAction(_: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireMember();
+  const tripId = str(fd, "tripId");
+  const money = (k: string) => (str(fd, k) ? Math.round(Number(str(fd, k)) * 100) : null);
+  try {
+    switch (str(fd, "op")) {
+      case "cardPurchase": {
+        const d = await svc.simulateCardPurchase(me.id, tripId, str(fd, "merchant"), money("amount") ?? 0);
+        revalidatePath(`/trips/${tripId}`);
+        return d.approved ? { ok: "Card approved" } : { error: `Card declined: ${d.reason}` };
+      }
+      case "receipt": {
+        const photo = fd.get("receipt");
+        const itemCents: Record<string, number | null> = {};
+        for (const [k] of fd.entries()) if (k.startsWith("item_")) itemCents[k.slice(5)] = money(k);
+        const r = await submitReceipt(me.id, tripId, { photo: photo instanceof File && photo.size > 0 ? photo : null, totalCents: money("total"), taxCents: money("tax"), itemCents });
+        revalidatePath(`/trips/${tripId}`);
+        if (r.receipt.status === "FLAGGED") return { ok: `Receipt saved but flagged: ${r.checks.filter((c) => !c.ok).map((c) => c.detail).join("; ")}. An admin will review it.` };
+        return { ok: "Receipt saved" };
+      }
+      default: return { error: "Unknown action" };
+    }
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 export async function arriveAction(tripId: string, fd: FormData) {
   const me = await requireMember();
   const lat = Number(str(fd, "lat")), lng = Number(str(fd, "lng"));
@@ -218,21 +246,7 @@ export async function orderAction(_: FormState, fd: FormData): Promise<FormState
       case "rejectAlt": await svc.respondToAlternative(me.id, orderId, false); break;
       case "pickedUp": await svc.markPickedUp(me.id, orderId); break;
       case "foodNotPaid": await svc.reportFoodNotPaid(me.id, orderId); break;
-      case "receipt": {
-        const o = await db.order.findUnique({ where: { id: orderId } });
-        if (!o?.tripId) throw new svc.OrderError("No trip");
-        const money = (k: string) => (str(fd, k) ? Math.round(Number(str(fd, k)) * 100) : null);
-        const photo = fd.get("receipt");
-        const r = await submitReceipt(me.id, o.tripId, { photo: photo instanceof File && photo.size > 0 ? photo : null, totalCents: money("total"), taxCents: money("tax") });
-        if (r.receipt.status === "FLAGGED") return { ok: `Receipt saved but flagged: ${r.checks.filter((c) => !c.ok).map((c) => c.detail).join("; ")}. An admin will review it.` };
-        break;
-      }
       case "returning": await svc.markReturning(me.id, orderId, str(fd, "eta") ? Number(str(fd, "eta")) : null); break;
-      case "cardPurchase": {
-        const d = await svc.simulateCardPurchase(me.id, orderId, str(fd, "merchant"), Math.round(Number(str(fd, "amount")) * 100));
-        revalidatePath(`/orders/${orderId}`);
-        return d.approved ? { ok: "Card approved" } : { error: `Card declined: ${d.reason}` };
-      }
       case "confirmCode": await svc.confirmHandoff(me.id, { orderId, shortCode: str(fd, "code") }); break;
       case "rate": await svc.rate(me.id, orderId, Number(str(fd, "stars")), str(fd, "comment")); break;
       case "dispute": await svc.openDispute(me.id, orderId, str(fd, "reason")); break;
