@@ -13,6 +13,7 @@
     "build:installer": "node installer/build.mjs",
     "postinstall": "prisma generate",
     "import-zips": "tsx scripts/import-zips.ts",
+    "import-colleges": "tsx scripts/import-colleges.ts",
     "admin:create": "tsx --env-file-if-exists=.env scripts/create-admin.ts"
   },
   "dependencies": {
