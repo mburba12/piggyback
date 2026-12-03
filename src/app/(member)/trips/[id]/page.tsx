@@ -52,7 +52,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
         <Avatar name={trip.runner.name} />
         <div style={{ flex: 1 }}>
           <Link href={`/u/${trip.runnerId}`}><b>{trip.runner.name}</b></Link> {accountType(trip.runner) === "VERIFIED" && <span className="pill ok">✓ Verified</span>}
-          <div className="muted">{trip.runner.membership?.subgroup.name} · <RatingBadge avg={rating.avg} count={rating.count} /></div>
+          <div className="muted">{trip.runner.membership?.subgroup.name && trip.runner.membership.subgroup.name !== "General" ? `${trip.runner.membership.subgroup.name} · ` : ""}<RatingBadge avg={rating.avg} count={rating.count} /></div>
         </div>
         <span className="pill">{trip.status.replace("_", " ").toLowerCase()}</span>
       </div>

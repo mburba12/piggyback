@@ -61,7 +61,7 @@ export default async function RequestsFeed() {
               <span>{kindLabel(r.kind)}</span>
               {r.kind === "STORE" && <span>{r.itemCount} item{r.itemCount > 1 ? "s" : ""}</span>}
               <span>You earn <b>{formatCents(fee)}</b></span>
-              <span>{r.creator.name.split(" ")[0]} · {r.creator.membership?.subgroup.name}</span>
+              <span>{r.creator.name.split(" ")[0]}{r.creator.membership?.subgroup.name && r.creator.membership?.subgroup.name !== "General" ? ` · ${r.creator.membership?.subgroup.name}` : ""}</span>
               <RatingBadge avg={rating.avg} count={rating.count} />
             </div>
             {r.order?.productName && <p style={{ marginTop: 8, marginBottom: 0 }}>{r.order.productName}{r.kind === "STORE" && r.order.spendingCapCents ? <span className="muted"> · card limit {formatCents(r.order.spendingCapCents)}</span> : null}</p>}

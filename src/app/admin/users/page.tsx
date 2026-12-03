@@ -33,7 +33,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
             const r = ratings.get(u.id)!;
             return (
               <tr key={u.id}>
-                <td><b>{u.name}</b>{u.role === "ADMIN" && <span className="pill brand" style={{ marginLeft: 6 }}>admin</span>}<div className="muted">{u.email}</div></td>
+                <td><a href={`/admin/users/${u.id}`}><b>{u.name}</b></a>{u.role === "ADMIN" && <span className="pill brand" style={{ marginLeft: 6 }}>admin</span>}<div className="muted">{u.email}</div></td>
                 <td>{u.membership ? <>{u.membership.community.name}<div className="muted">{u.membership.subgroup.name}</div></> : <span className="muted">—</span>}</td>
                 <td>{r.count ? `★ ${r.avg!.toFixed(1)} (${r.count})` : "—"}</td>
                 <td>{u._count.tripsRun} / {u._count.ordersRequested}</td>

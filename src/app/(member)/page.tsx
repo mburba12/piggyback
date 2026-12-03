@@ -35,7 +35,7 @@ export default async function TripsFeed({ searchParams }: { searchParams: Promis
     <div className="screen">
       <div className="topbar">
         <div>
-          <div className="sub">{me.membership.community.name} · {me.membership.subgroup.name}</div>
+          <div className="sub">{me.membership.community.name}{me.membership.subgroup.name && me.membership.subgroup.name !== "General" ? ` · ${me.membership.subgroup.name}` : ""}</div>
           <h1>Trips</h1>
         </div>
         <div className="row" style={{ gap: 8 }}>
@@ -79,7 +79,7 @@ export default async function TripsFeed({ searchParams }: { searchParams: Promis
               {t.group && <GroupPill group={t.group} />}
               <span>{kindLabel(t.kind)}</span>
               <span>Runner fee from <b>{formatCents(t.runnerFeeCents)}</b></span>
-              <span>{t.runner.name.split(" ")[0]} · {t.runner.membership?.subgroup.name}</span>
+              <span>{t.runner.name.split(" ")[0]}{t.runner.membership?.subgroup.name && t.runner.membership?.subgroup.name !== "General" ? ` · ${t.runner.membership?.subgroup.name}` : ""}</span>
               <RatingBadge avg={r.avg} count={r.count} />
               {accountType(t.runner) === "VERIFIED" && <span title="Verified member">✓ Verified</span>}
             </div>

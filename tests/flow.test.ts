@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import * as svc from "@/lib/orders/service";
 import { parseHandoffPayload } from "@/lib/qr";
+import { connected } from "./helpers";
 
 // 1x1 PNG
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
@@ -12,7 +13,7 @@ let communityId: string, runner: string, requester: string, other: string;
 beforeAll(async () => {
   const c = await db.community.create({ data: { name: "Test U", slug: `t-${Date.now()}`, subgroups: { create: [{ name: "Hall A" }] } }, include: { subgroups: true } });
   communityId = c.id;
-  const mk = (n: string) => db.user.create({ data: { name: n, email: `${n}-${Date.now()}@t.edu`, passwordHash: "x", membership: { create: { communityId, subgroupId: c.subgroups[0].id } } } });
+  const mk = (n: string) => db.user.create({ data: { name: n, email: `${n}-${Date.now()}@t.edu`, passwordHash: "x", ...connected(), membership: { create: { communityId, subgroupId: c.subgroups[0].id } } } });
   runner = (await mk("runner")).id;
   requester = (await mk("requester")).id;
   other = (await mk("other")).id;
@@ -36,7 +37,7 @@ describe("store trip — full flow", () => {
     const card = await db.virtualCard.findUniqueOrThrow({ where: { orderId: order.id } });
     expect(card.merchantName).toBe("Target");
     expect(card.limitCents).toBe(order.spendingCapCents);
-    expect((await db.holding.findUniqueOrThrow({ where: { orderId: order.id } })).status).toBe("AUTHORIZED");
+    expect((await db.holding.findUniqueOrThrow({ where: { orderId: order.id } })).status).toBe("CHARGED");
 
     await svc.startTrip(runner, trip.id);
     await svc.markFound(runner, order.id);
@@ -82,13 +83,13 @@ describe("store trip — full flow", () => {
     await svc.respondToAlternative(requester, a.id, false);
     const ra = await db.order.findUniqueOrThrow({ where: { id: a.id }, include: { holding: true, card: true } });
     expect(ra.status).toBe("CANCELLED");
-    expect(ra.holding!.status).toBe("RELEASED");
+    expect(ra.holding!.status).toBe("REFUNDED");
     expect(ra.card!.status).toBe("CANCELLED");
 
     await svc.markNotFound(runner, b.id);
     const rb = await db.order.findUniqueOrThrow({ where: { id: b.id }, include: { holding: true } });
     expect(rb.status).toBe("NOT_FOUND");
-    expect(rb.holding!.status).toBe("RELEASED");
+    expect(rb.holding!.status).toBe("REFUNDED");
   });
 
   it("enforces slot capacity", async () => {
@@ -140,14 +141,30 @@ describe("restaurant trip — full flow", () => {
 });
 
 describe("open requests", () => {
-  it("accepting creates a one-slot trip reserved for the requester", async () => {
-    const req = await db.openRequest.create({ data: { communityId, creatorId: requester, kind: "STORE", title: "Need Tide Pods", destination: "Target", neededBy: new Date(Date.now() + 3600_000) } });
-    await expect(svc.acceptOpenRequest(requester, communityId, req.id, soon())).rejects.toThrow(/own/);
-    const trip = await svc.acceptOpenRequest(runner, communityId, req.id, soon());
+  it("a request is paid before runners can accept it; accepting attaches the paid order to a one-slot trip", async () => {
+    const draft = await svc.createRequest({
+      userId: requester, communityId, groupId: null, kind: "STORE", title: "Need Tide Pods", destination: "Target", withinHours: 2,
+      note: "$16.49", screenshot: shot(), itemCount: 1, largeMeal: false, prepaidConfirmed: false,
+    });
+    expect(draft.status).toBe("AWAITING_PAYMENT");
+    const reqId = draft.openRequestId!;
+    expect((await db.openRequest.findUniqueOrThrow({ where: { id: reqId } })).status).toBe("DRAFT");
+    await expect(svc.acceptOpenRequest(runner, communityId, reqId, soon())).rejects.toThrow();
+
+    await svc.payOrder(requester, draft.id);
+    await svc.payOrder(requester, draft.id); // a double tap never charges twice
+    expect(await db.holding.count({ where: { orderId: draft.id } })).toBe(1);
+    expect((await db.openRequest.findUniqueOrThrow({ where: { id: reqId } })).status).toBe("OPEN");
+    expect((await db.order.findUniqueOrThrow({ where: { id: draft.id } })).status).toBe("PAID");
+
+    await expect(svc.acceptOpenRequest(requester, communityId, reqId, soon())).rejects.toThrow(/own/);
+    // this runner already has 3 open trips from the tests above (the new-account limit); an admin can mark them trusted
+    await db.user.update({ where: { id: runner }, data: { trustOverride: "TRUSTED" } });
+    const trip = await svc.acceptOpenRequest(runner, communityId, reqId, soon());
     expect(trip.maxSlots).toBe(1);
-    await expect(svc.acceptOpenRequest(other, communityId, req.id, soon())).rejects.toThrow(/already accepted/);
-    await expect(svc.joinStoreTrip({ userId: other, communityId, tripId: trip.id, screenshot: shot(), itemCount: 1 })).rejects.toThrow(/reserved/);
-    const order = await svc.joinStoreTrip({ userId: requester, communityId, tripId: trip.id, screenshot: shot(), notes: "$16.49", itemCount: 1 });
-    expect(order.status).toBe("AWAITING_PAYMENT");
+    await expect(svc.acceptOpenRequest(other, communityId, reqId, soon())).rejects.toThrow(/already accepted/);
+    const order = await db.order.findUniqueOrThrow({ where: { id: draft.id }, include: { card: true } });
+    expect(order.tripId).toBe(trip.id);
+    expect(order.card?.merchantName).toBe("Target");
   });
 });

@@ -17,7 +17,7 @@ export async function ProfileView({ userId }: { userId: string }) {
       <div className="hero" style={{ paddingTop: 8 }}>
         <div style={{ display: "grid", placeItems: "center" }}><Avatar name={user.name} lg /></div>
         <h1 style={{ marginTop: 10 }}>{user.name}</h1>
-        <div className="muted">{user.membership?.community.name} · {user.membership?.subgroup.name}</div>
+        <div className="muted">{user.membership?.community.name}{user.membership?.subgroup.name && user.membership?.subgroup.name !== "General" ? ` · ${user.membership?.subgroup.name}` : ""}</div>
         <div style={{ marginTop: 6 }}>
           {accountType(user) === "VERIFIED" ? <span className="pill ok">✓ Verified member</span> : <span className="pill warn">Browsing member</span>}{" "}
           <RatingBadge avg={stats.rating.avg} count={stats.rating.count} />

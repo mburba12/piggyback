@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ActionForm, Submit } from "@/components/ActionForm";
+import CommunitySearch from "@/components/CommunitySearch";
 import { signupAction } from "@/lib/actions/account";
+import { defaultSubgroupFor } from "@/lib/communities";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -9,11 +11,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   const { next } = await searchParams;
   const invite = next?.match(/^\/join\/([\w-]+)$/)?.[1];
   const inviteGroup = invite ? await db.group.findUnique({ where: { inviteCode: invite } }) : null;
-  const communities = await db.community.findMany({
-    where: { active: true, ...(inviteGroup ? { id: inviteGroup.communityId } : {}) },
-    include: { subgroups: { orderBy: { name: "asc" } } },
-    orderBy: { name: "asc" },
-  });
+  const initial = inviteGroup ? await defaultSubgroupFor(inviteGroup.communityId) : null;
   return (
     <div className="app auth">
       <div className="screen">
@@ -28,17 +26,10 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
           <label className="field"><span>Email</span><input name="email" type="email" autoComplete="email" inputMode="email" required /></label>
           <label className="field"><span>Password</span><input name="password" type="password" autoComplete="new-password" minLength={8} required /></label>
           <label className="field">
-            <span>School and residence hall</span>
-            <select name="subgroupId" required defaultValue="">
-              <option value="" disabled>Choose…</option>
-              {communities.map((c) => (
-                <optgroup key={c.id} label={c.name}>
-                  {c.subgroups.map((s) => <option key={s.id} value={s.id}>{c.name} — {s.name}</option>)}
-                </optgroup>
-              ))}
-            </select>
+            <span>Your school or community</span>
+            <CommunitySearch initial={initial} />
           </label>
-          <p className="muted" style={{ fontSize: 12 }}>We&apos;ll email you a 6-digit code to verify your account. You&apos;ll mostly see members from your own school.</p>
+          <p className="muted" style={{ fontSize: 12 }}>We&apos;ll email you a 6-digit code to verify your account. You&apos;ll mostly see members from your own community.</p>
           <Submit pendingText="Creating…">Create account</Submit>
         </ActionForm>
         <p className="muted" style={{ textAlign: "center", marginTop: 16 }}>

@@ -172,12 +172,87 @@ change.
 70. **Demo installer refreshes data when a new version is installed** (fingerprint of the database
     layout), so updates never start on an old, incompatible database.
 
+## Payments & security (Payment & Security Master Plan)
+
+71. **Two account types.** *Browser*: email verified, no payment account; can look at everything
+    (trips, requests, groups, profiles) but can't order, accept, post or earn. *Verified Member*:
+    email verified + one payment account connected. One connection does both jobs (how you pay
+    and how you get paid), so there's a single "Connect" step instead of two.
+72. **Stripe holds every card and bank number.** The database keeps only Stripe IDs (`cus_`, `pm_`,
+    `acct_`) and a display label ("Visa debit •••• 4242"). No card numbers, CVV, bank/routing
+    numbers or SSNs, ever. Admins can't see what isn't stored.
+73. **The customer pays up front.** An order is charged in full when placed (store: spending cap +
+    fees; food: runner + platform fee only). A request is a DRAFT until paid and is shown to
+    runners only once PAID, so a runner never shops for an unpaid order.
+74. **Idempotent charges.** Each charge uses the key `pay-<order>-<attempt>`; a double tap or a
+    retried request returns the same charge. Bank debits that are still clearing show as
+    PROCESSING and the order waits.
+75. **Unused money is refunded at settlement** (store orders that cost less than the cap, cancelled
+    orders, expired requests). Refunds go back to the original payment method.
+76. **Runner earnings, not instant transfers.** Delivery credits the runner fee to the runner's
+    earnings ledger. It becomes available **24 hours** after delivery (review window for problems).
+    A dispute or chargeback freezes earnings still in review.
+77. **Two ways to cash out.** Free **weekly payout every Friday** (whole available balance, 9 AM
+    server time), or **instant cash out** to a debit card for **1%, minimum $0.50**. Minimum
+    cash out $1.00. A repeated request key returns the same payout (no double withdrawals).
+78. **Append-only money records.** Order money lives in LedgerEntry (CHARGE, MERCHANT_SPEND,
+    RUNNER_EARNING, PLATFORM_FEE, REFUND, CHARGEBACK); member money in WalletEntry (EARNING,
+    WITHDRAWAL, INSTANT_FEE, WITHDRAWAL_RETURNED, REVERSAL, ADJUSTMENT). Corrections are new
+    rows, never edits or deletes. A failed payout adds WITHDRAWAL_RETURNED.
+79. **New vs trusted accounts.** New: 3 active orders, 3 active runs, $100/day instant, $500/week.
+    Trusted (5 completed + 14 days old + no open fraud flags, or an admin override): 10 / 10 /
+    $500 / $5,000. Over-limit payouts wait for admin review instead of failing.
+80. **Passwords:** Argon2id (OWASP settings) via hash-wasm, which runs on every platform without a
+    compiler. Old bcrypt hashes still work and are upgraded on the next login.
+81. **Email verification** with a 6-digit code (15 min, 5 tries). Codes go through Resend when
+    `RESEND_API_KEY` is set; otherwise they're shown on screen (dev, or production with
+    `DEMO_MODE=true` only).
+82. **Lockout:** 5 wrong passwords lock the account for 15 minutes. Unknown emails take the same
+    time to answer, so attackers can't probe which emails exist.
+83. **Sessions** carry a version number. Changing the password, or "Sign out everywhere", bumps it
+    and every other device is signed out. Cookies are httpOnly, SameSite=Lax, Secure on HTTPS.
+84. **Block and report.** Blocking hides each other's trips and requests and stops orders between
+    the two. Reports go to the admin review queue.
+85. **Fraud flags** (shown in Admin → Review queue): many orders in a short time, many
+    cancellations, several accounts from the same device/IP, unusual payouts (3+ instant cash
+    outs in a day, or a big cash out within 48 hours of changing payout details).
+86. **Audit log** of sign-ins, lockouts, password and email changes, payment connections,
+    withdrawals and every admin action. Read-only in the app.
+87. **Backups.** On Postgres (production): Neon's point-in-time restore, retention set to 30+ days.
+    Self-hosted SQLite: encrypted (AES-256-GCM) daily copies kept 35 days. See docs/OPERATIONS.md.
+88. **Scheduled jobs** (Friday payouts, request expiry, backups) run once per key in JobRun, so two
+    servers or a restart can't pay twice. Vercel: a daily cron calls `/api/cron` (vercel.json);
+    elsewhere an in-process timer runs them every 5 minutes.
+
+## Communities, Postgres and Vercel (after the move to Neon)
+
+89. **Signup asks only for the community** (school, city or ZIP), with type-ahead search. The member
+    is put in the community's **General** subgroup automatically. Subgroups stay in the data model
+    (nothing removed) and "General" is hidden wherever a subgroup would be shown.
+90. **Search ranking:** exact ZIP or name first, then schools/places starting with the text, then
+    other named places, then ZIP areas. Case-insensitive; several words must all match; at most
+    12 results; 250 ms debounce; out-of-order responses are ignored.
+91. **Admin pages never load all 41k communities**: they search, or list schools/places and
+    communities with members, 50 at a time.
+92. **Screenshots are stored in Postgres** (Upload table, 6 MB max) because Vercel has no writable
+    disk. `UPLOADS_DIR` switches back to local disk. Move to S3/R2 when storage grows.
+93. **Schema changes to Neon go through reviewed SQL files** in `prisma/sql/`, never `prisma db
+    push` (it wanted to drop the `zip_codes` and `playing_with_neon` tables).
+94. **Tests use their own Postgres database** (name must contain "test"; the test setup refuses
+    anything else), so a test run can never wipe production.
+95. **The seed only fills an empty database**: it exits if any users exist.
+
 ## Not done / needs you
 
-* **Stripe Issuing approval** and a Stripe Connect onboarding screen for runners (payout
-  account setup). The code paths exist; the onboarding UI does not.
-* **Anthropic API key**: without it, analysis is the offline heuristic.
-* **Production hosting** (see `docs/ARCHITECTURE.md` §8): Postgres, S3/R2 for screenshots,
-  HTTPS (needed for the phone camera), cron to expire stale cards and holds.
-* **Email verification codes, password reset, push notifications, App Store wrapper.**
-* Legal: terms, payments compliance review, and campus approval.
+* **Run `prisma/sql/2026-11-30-upload-table.sql` on Neon** before deploying this version
+  (store orders need it). Then compare Neon with the schema (command in docs/OPERATIONS.md).
+* **Stripe keys** (test first): until then payments, payouts and cards are simulated.
+* **Resend key + `EMAIL_FROM`** so verification codes are emailed. Without it, production signup
+  can't finish unless `DEMO_MODE=true`.
+* **Vercel settings:** `CRON_SECRET`, `PUBLIC_URL`, `SESSION_SECRET`, `QR_SECRET`; Neon history
+  retention 30+ days.
+* **NCAA / NAIA school list import**, and typo-tolerant ("fuzzy") search with `pg_trgm`.
+* **The Windows demo installer still bundles SQLite**, so it doesn't build since the move to
+  Postgres. Either bundle a portable Postgres or drop the installer.
+* **Anthropic API key**: without it, screenshot analysis is the offline heuristic.
+* Push notifications, App Store wrapper, legal (terms, payments compliance, campus approval).

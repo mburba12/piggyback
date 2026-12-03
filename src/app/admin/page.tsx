@@ -14,15 +14,18 @@ export default async function AdminOverview() {
     db.holding.aggregate({ where: { status: { in: ["SETTLED", "REFUNDED"] } }, _sum: { capturedCents: true } }),
     db.holding.aggregate({ where: { status: "SETTLED" }, _sum: { platformFeeCents: true } }),
     db.holding.aggregate({ where: { status: "SETTLED" }, _sum: { runnerPayoutCents: true } }),
-    db.holding.aggregate({ where: { status: "AUTHORIZED" }, _sum: { authorizedCents: true } }),
+    db.holding.aggregate({ where: { status: { in: ["CHARGED", "PROCESSING"] } }, _sum: { authorizedCents: true } }),
     db.dispute.count({ where: { status: "OPEN" } }),
     db.report.count({ where: { status: "OPEN" } }),
     db.user.count({ where: { suspended: true } }),
     db.virtualCard.count({ where: { status: "ACTIVE" } }),
   ]);
+  // Only communities with members (there are 40k+ ZIP areas).
   const byCommunity = await db.community.findMany({
+    where: { memberships: { some: {} } },
     include: { _count: { select: { memberships: true, trips: true, openRequests: true } } },
-    orderBy: { name: "asc" },
+    orderBy: { memberships: { _count: "desc" } },
+    take: 50,
   });
 
   const kpi = (v: string | number, l: string, href?: string) => {
@@ -43,8 +46,8 @@ export default async function AdminOverview() {
         {kpi(completed7d, "Completed (7 days)")}
         {kpi(formatCents(gmv._sum.capturedCents ?? 0), "Total charged")}
         {kpi(formatCents(fees._sum.platformFeeCents ?? 0), "Piggyback fees earned")}
-        {kpi(formatCents(payouts._sum.runnerPayoutCents ?? 0), "Paid to runners")}
-        {kpi(formatCents(held._sum.authorizedCents ?? 0), "In holding now", "/admin/orders")}
+        {kpi(formatCents(payouts._sum.runnerPayoutCents ?? 0), "Runner earnings", "/admin/payouts")}
+        {kpi(formatCents(held._sum.authorizedCents ?? 0), "Paid, awaiting delivery", "/admin/orders")}
         {kpi(cards, "Active virtual cards", "/admin/cards")}
         {kpi(openDisputes, "Open disputes", "/admin/disputes")}
         {kpi(openReports, "Open reports", "/admin/reports")}

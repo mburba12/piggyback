@@ -50,32 +50,30 @@ member can accept, which creates a one-slot trip.
 
 3. RUNNING IT
 -------------
-Requirements: Node.js 22+, npm 10/11. No C++ compiler needed.
-(npm 11 asks before running package install scripts. Choices are saved in package.json
-"allowScripts". better-sqlite3 is deliberately set to false: it ships prebuilt binaries for
-Windows/macOS/Linux x64+arm64, and allowing its script makes npm try to compile it from
-source, which fails without Visual Studio C++ tools.)
+Production: Vercel (project piggyback-jmsz) + Neon PostgreSQL. Full steps: docs/OPERATIONS.md.
+
+Requirements: Node.js 22+ and a Postgres database (Docker one-liner in docs/OPERATIONS.md).
+Windows on ARM: Prisma has no Windows ARM64 engine; run Node in Docker (node:22-bookworm-slim).
 
   npm install
   copy .env.example .env          (or: cp .env.example .env)
-  npm run setup                   (prisma generate + create and seed prisma/dev.db)
+  npm run db:setup                (LOCAL database only: creates tables + demo data)
   npm run dev                     (http://localhost:3400, also reachable on the LAN)
 
-Windows shortcut: .\Start-Piggyback.ps1   (-Reset to recreate demo data)
+!! NEVER run "prisma db push" against Neon. It offers to drop the zip_codes and
+!! playing_with_neon tables (real data). Schema changes go through reviewed SQL in prisma/sql/.
 
-Demo logins, all with password piggyback123:
+Demo logins (local seed), all with password piggyback123:
   ava@olivet.edu        requester with history. Owns private group "UP Roommates"
-  jordan@olivet.edu     runner with a Target trip. Owns public group "Olivet Runners Club"
+  jordan@olivet.edu     runner with earnings ($4 available, $12.50 in review)
   sam@olivet.edu, riley@olivet.edu, maya@purdue.edu
+  casey@gmail.com       Browser account (no payment account yet)
   admin@piggyback.test  admin dashboard at /admin
 
 Other commands:
-  npm test                 all tests (should be 38 passing)
+  npm test                 all tests (43 passing); needs TEST_DATABASE_URL (name containing "test")
   npm run typecheck        tsc --noEmit (must be clean)
-  npm run db:setup         recreate + reseed the LOCAL SQLite DB only
-  npm run build            production build (output: "standalone")
-  npm run build:installer  Windows demo installer -> dist\Piggyback-Demo-Setup.exe
-                           (needs a Node win-x64 zip and Inno Setup; see installer/build.mjs)
+  npm run build            production build
 
 Phone testing: open http://localhost:3400/phone on the PC and scan the QR code (same Wi-Fi).
 
@@ -183,34 +181,41 @@ screenshots, verified badge for community email domains.
 
 7. ENVIRONMENT VARIABLES (.env)
 -------------------------------
-DATABASE_URL            file:./dev.db locally; postgresql://... in production
-SESSION_SECRET          long random string (signs the login cookie)
-QR_SECRET               long random string (signs handoff QR tokens)
-ANTHROPIC_API_KEY       optional; enables Claude screenshot analysis + payment verification
-STRIPE_SECRET_KEY       optional; enables real Stripe (use a TEST key until compliance review)
-STRIPE_WEBHOOK_SECRET   for /api/webhooks/stripe
-UPLOADS_DIR             optional; where screenshots are stored (default ./uploads)
-PUBLIC_URL              optional; base URL used for group invite links in production
-COOKIE_SECURE           optional; "true" forces the Secure cookie flag
+See .env.example (every variable, with comments) and docs/OPERATIONS.md section 2.
+Required in production: DATABASE_URL, SESSION_SECRET, QR_SECRET, PUBLIC_URL, CRON_SECRET,
+and RESEND_API_KEY + EMAIL_FROM (or DEMO_MODE=true for a demo). Stripe keys are optional
+(empty = simulator, no real money).
+
+7b. PAYMENTS & SECURITY RULES (DECISIONS.md 71-95) - keep these true
+-------------------------------------------------------------------
+- Browser account = verified email, no payment account: can look, can't order/run/earn.
+  Verified Member = email verified + payment account (src/lib/account.ts assertCanTransact).
+- Store only Stripe IDs + display labels. Never card/bank numbers, CVV, routing numbers, SSNs.
+- Customer pays before a runner is assigned. Requests are DRAFT until paid.
+  Charges are idempotent: key pay-<orderId>-<attempt>.
+- Runner earnings go to WalletEntry, available 24h after delivery. Cash out: free every Friday,
+  or instant for 1% (min $0.50). Ledgers are append-only (fix with a new row).
+- New accounts: 3 active orders, 3 active runs, $100/day instant, $500/week (src/lib/account.ts).
+- Argon2id passwords (src/lib/password.ts), 5 wrong passwords = 15 min lock, session version
+  bump signs out other devices, audit log for security and admin actions.
+- Signup picks a community only (CommunitySearch); the member gets its "General" subgroup.
+  Do NOT remove Subgroup or Membership.subgroupId.
 
 
 8. KNOWN GAPS / SUGGESTED NEXT WORK (highest value first)
 ---------------------------------------------------------
-1. Production hosting: Postgres, S3/R2 for screenshots (src/lib/storage.ts), HTTPS (needed for
-   the phone camera QR scanner), a cron job to expire stale cards/holds and old open requests.
-2. Stripe: Issuing account approval, plus a Stripe Connect onboarding screen for runners (the
-   payout code exists; the onboarding UI does not). Payout fails without stripeAccountId.
-3. Email verification codes + password reset (currently verification = matching email domain).
-4. Push notifications (web push) behind notify(). Live updates are currently 8-second polling.
-5. Restaurant payment check when offline relies on the requester's checkbox. Consider requiring
-   an API key in production so every confirmation is verified.
-6. Groups: no group chat, no transferring ownership, no admin moderation actions for groups
-   (admin can only see them on /admin/communities), no per-group runner-fee settings.
-7. A member can only belong to one community. Multi-community membership would need Membership
-   changed to many-to-many and a community switcher.
-8. Native app wrapper (Capacitor) for App Store / Play Store.
-9. Legal: terms of service, payments compliance review, campus/community approval.
-10. "@anthropic-ai/sdk": "latest" in package.json should be pinned to a specific version.
+1. Run prisma/sql/2026-11-30-upload-table.sql on Neon before deploying (screenshots table).
+2. Email: set RESEND_API_KEY + EMAIL_FROM so codes are emailed.
+3. Stripe test keys, then Issuing approval and live keys after compliance review.
+4. Import NCAA / NAIA schools as UNIVERSITY communities (with emailDomain), and add typo-tolerant
+   search (pg_trgm similarity) to /api/community-search.
+5. Windows demo installer still bundles SQLite and no longer builds. Bundle portable Postgres
+   or retire it.
+6. Push notifications (web push) behind notify(). Live updates are 8-second polling.
+7. Screenshots live in Postgres (Upload table). Move to S3/R2 when storage grows.
+8. Groups: no chat, no ownership transfer, no admin moderation for groups.
+9. One community per member. Multi-community needs Membership many-to-many.
+10. Native app wrapper (Capacitor) for App Store / Play Store. Legal review.
 
 
 9. WINDOWS DEMO INSTALLER (only if you touch installer/)

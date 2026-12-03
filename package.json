@@ -6,7 +6,7 @@
     "dev": "next dev -H 0.0.0.0 -p 3400",
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p 3400",
-    "db:setup": "node --env-file-if-exists=.env scripts/reset-dev-db.mjs && prisma db push --skip-generate && tsx --env-file-if-exists=.env prisma/seed.ts",
+    "db:setup": "prisma db push --skip-generate && tsx --env-file-if-exists=.env prisma/seed.ts",
     "setup": "prisma generate && npm run db:setup",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -16,11 +16,9 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "latest",
-    "@prisma/adapter-better-sqlite3": "6.19.3",
     "@prisma/client": "^6.16.0",
     "@stripe/stripe-js": "^10.4.0",
     "bcryptjs": "^2.4.3",
-    "better-sqlite3": "13.2.0",
     "csv-parser": "^3.2.1",
     "hash-wasm": "^4.13.0",
     "jose": "^5.9.6",
@@ -47,10 +45,6 @@
     "esbuild@0.28.2": true,
     "prisma@6.19.3": true,
     "@prisma/client@6.19.3": true,
-    "@prisma/engines@6.19.3": true,
-    "better-sqlite3@13.2.0": false
-  },
-  "overrides": {
-    "better-sqlite3": "13.2.0"
+    "@prisma/engines@6.19.3": true
   }
 }
