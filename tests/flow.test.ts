@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import * as svc from "@/lib/orders/service";
 import { parseHandoffPayload } from "@/lib/qr";
 import { connected } from "./helpers";
+import { allocateTax, arriveAtStore, orderLocation, recordLocation, submitReceipt } from "@/lib/trips/tracking";
 
 // 1x1 PNG
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
@@ -39,7 +40,15 @@ describe("store trip — full flow", () => {
     expect(card.limitCents).toBe(order.spendingCapCents);
     expect((await db.holding.findUniqueOrThrow({ where: { orderId: order.id } })).status).toBe("CHARGED");
 
+    expect((await db.holding.findUniqueOrThrow({ where: { orderId: order.id } })).captureMethod).toBe("MANUAL");
     await svc.startTrip(runner, trip.id);
+    await recordLocation(runner, trip.id, { lat: 41.15, lng: -87.88 });
+    await expect(recordLocation(requester, trip.id, { lat: 41.15, lng: -87.88 })).rejects.toThrow(/runner/);
+    const loc = await orderLocation(requester, order.id);
+    expect(loc.active && loc.latest?.lat).toBe(41.15);
+    await expect(orderLocation(other, order.id)).rejects.toThrow();
+    await arriveAtStore(runner, trip.id, { lat: 41.151, lng: -87.881 });
+    await expect(svc.cancelOrder(requester, order.id)).rejects.toThrow();
     await svc.markFound(runner, order.id);
 
     // wrong merchant and over-cap are declined; correct swipe approved
@@ -47,6 +56,10 @@ describe("store trip — full flow", () => {
     expect((await svc.simulateCardPurchase(runner, order.id, "TARGET T-2201", order.spendingCapCents + 1)).approved).toBe(false);
     expect((await svc.simulateCardPurchase(runner, order.id, "TARGET T-2201", 1943)).approved).toBe(true);
 
+    await expect(svc.markReturning(runner, order.id, 10)).rejects.toThrow(/receipt/);
+    await expect(submitReceipt(runner, trip.id, { photo: null })).rejects.toThrow(/total/);
+    const rec = await submitReceipt(runner, trip.id, { photo: null, totalCents: 1943, taxCents: 143, lat: 41.151, lng: -87.881 });
+    expect(rec.receipt.status).toBe("SUBMITTED");
     await svc.markReturning(runner, order.id, 10);
     await expect(svc.issueHandoffCode(runner, order.id)).rejects.toThrow(/requester/);
     const code = await svc.issueHandoffCode(requester, order.id);
@@ -62,6 +75,7 @@ describe("store trip — full flow", () => {
     expect(done.holding!.capturedCents).toBe(1943 + 400 + done.platformFeeCents);
     expect(done.holding!.capturedCents + done.holding!.releasedCents).toBe(done.holding!.authorizedCents);
     expect(done.holding!.runnerPayoutCents).toBe(400);
+    expect(await db.ledgerEntry.count({ where: { holdingId: done.holding!.id, type: "RELEASE" } })).toBe(done.holding!.releasedCents ? 1 : 0);
 
     await svc.rate(requester, order.id, 5, "Great");
     await svc.rate(runner, order.id, 4);
@@ -166,5 +180,13 @@ describe("open requests", () => {
     const order = await db.order.findUniqueOrThrow({ where: { id: draft.id }, include: { card: true } });
     expect(order.tripId).toBe(trip.id);
     expect(order.card?.merchantName).toBe("Target");
+  });
+});
+
+describe("tax allocation", () => {
+  it("splits tax by share and adds up exactly", () => {
+    const a = allocateTax(100, [{ id: "a", cents: 1000 }, { id: "b", cents: 1000 }, { id: "c", cents: 1000 }]);
+    expect(a.a + a.b + a.c).toBe(100);
+    expect(allocateTax(80, [{ id: "a", cents: 3000 }, { id: "b", cents: 1000 }])).toEqual({ a: 60, b: 20 });
   });
 });

@@ -9,7 +9,8 @@ import { canSee } from "@/lib/groups";
 import { isBlockedBetween } from "@/lib/blocks";
 import { accountType } from "@/lib/account";
 import { ActionForm, Submit } from "@/components/ActionForm";
-import { cancelTripAction, joinTripAction, startTripAction } from "@/lib/actions/member";
+import { arriveAction, cancelTripAction, joinTripAction, startTripAction } from "@/lib/actions/member";
+import { ArriveButton, RunnerTracker } from "@/components/RunnerTracker";
 
 export default async function TripPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -81,6 +82,9 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
                 <button className="btn">I&apos;m leaving now</button>
               </form>
             )}
+            {trip.status === "IN_PROGRESS" && <RunnerTracker tripId={trip.id} />}
+            {trip.status === "IN_PROGRESS" && !trip.arrivedAt && <ArriveButton action={arriveAction.bind(null, trip.id)} />}
+            {trip.arrivedAt && <div className="alert info">🔒 Checked in at the store {relTime(trip.arrivedAt)}. Orders are locked. Shop in join order (first come, first served).</div>}
             {trip.status === "IN_PROGRESS" && <Link href="/scan" className="btn">Scan handoff QR</Link>}
             {["OPEN", "FULL"].includes(trip.status) && (
               <form action={cancelTripAction.bind(null, trip.id)}>

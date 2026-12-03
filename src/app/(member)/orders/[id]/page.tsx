@@ -9,7 +9,8 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 import { HandoffQR } from "@/components/HandoffQR";
 import { orderAction, reportUserAction } from "@/lib/actions/member";
 import { PayButton } from "@/components/PayButton";
-import { stripePublishableKey } from "@/lib/payments/provider";
+import { stripePublishableKey, usesHold } from "@/lib/payments/provider";
+import { LiveMap } from "@/components/LiveMap";
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -41,6 +42,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const myRating = order.ratings.find((r) => r.fromId === me.id);
   const hidden = { orderId: order.id };
   const openDispute = order.disputes.find((d) => d.status === "OPEN");
+  const hold = order.holding ? order.holding.captureMethod === "MANUAL" : usesHold(me.paymentMethodType === "BANK" ? "BANK" : "CARD");
+  const receipt = store && trip ? await db.receipt.findFirst({ where: { tripId: trip.id, status: { not: "REJECTED" } }, orderBy: { createdAt: "desc" } }) : null;
+  const tracking = isRequester && trip && ["PAID", "SHOPPING", "FOUND", "ALT_PROPOSED", "ALT_APPROVED", "PICKED_UP", "RETURNING"].includes(s);
 
   return (
     <div className="screen">
@@ -57,7 +61,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           </div>
         </div>
       </div>
-      <div style={{ marginBottom: 12 }}><StatusPill status={s} /> {openDispute && <span className="pill bad">Dispute open</span>}</div>
+      <div style={{ marginBottom: 12 }}><StatusPill status={s} /> {openDispute && <span className="pill bad">Dispute open</span>}{trip?.arrivedAt && !["COMPLETED", "CANCELLED", "REFUNDED"].includes(s) && <span className="pill">🔒 Locked: runner at store</span>}</div>
+      {tracking && <LiveMap orderId={order.id} />}
 
       {other ? (
         <div className="card row">
@@ -130,7 +135,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       )}
 
       {/* ───── runner controls ───── */}
-      {isRunner && trip && <RunnerPanel order={order} />}
+      {isRunner && trip && <RunnerPanel order={order} receipt={receipt} />}
 
       {/* ───── money ───── */}
       <div className="card">
@@ -149,21 +154,21 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <tr><td>Piggyback fee</td><td>{formatCents(order.platformFeeCents)}</td></tr>
             {order.holding && ["SETTLED", "REFUNDED"].includes(order.holding.status) ? (
               <>
-                <tr><td className="muted">You paid</td><td className="muted">{formatCents(order.holding.authorizedCents)}</td></tr>
-                {order.holding.releasedCents > 0 && <tr><td>Refunded to you</td><td>−{formatCents(order.holding.releasedCents)}</td></tr>}
+                <tr><td className="muted">{hold ? "Authorization hold" : "You paid"}</td><td className="muted">{formatCents(order.holding.authorizedCents)}</td></tr>
+                {order.holding.releasedCents > 0 && <tr><td>{hold ? "Released (never charged)" : "Refunded to you"}</td><td>−{formatCents(order.holding.releasedCents)}</td></tr>}
                 <tr className="total"><td>Final total</td><td>{formatCents(order.holding.authorizedCents - order.holding.releasedCents)}</td></tr>
               </>
             ) : (
               <>
-                <tr className="total"><td>{store ? "Estimated total" : "Total"}</td><td>{formatCents(store ? order.merchandiseEstCents + order.runnerFeeCents + order.platformFeeCents : order.authorizedTotalCents)}</td></tr>
-                {store && <tr><td className="muted">{order.holding && ["CHARGED", "PROCESSING"].includes(order.holding.status) ? "Paid now (price limit + fees)" : "You pay now (price limit + fees)"}</td><td className="muted">{formatCents(order.authorizedTotalCents)}</td></tr>}
+                <tr className="total"><td>{store ? "Likely final charge" : "Total"}</td><td>{formatCents(store ? order.merchandiseEstCents + order.runnerFeeCents + order.platformFeeCents : order.authorizedTotalCents)}</td></tr>
+                {store && <tr><td className="muted">{hold ? "Authorization hold (price limit + tax + fees)" : order.holding && ["CHARGED", "PROCESSING"].includes(order.holding.status) ? "Paid now (price limit + fees)" : "You pay now (price limit + fees)"}</td><td className="muted">{formatCents(order.authorizedTotalCents)}</td></tr>}
               </>
             )}
           </tbody></table>
         )}
         {order.holding && (
           <p className="muted" style={{ marginTop: 8 }}>
-            {({ CHARGED: "Paid ✓ — Piggyback holds it until delivery", PROCESSING: "Paid ✓ — bank payment clearing", REQUIRES_ACTION: "Waiting for your bank's confirmation", FAILED: "Payment failed", SETTLED: "Settled", REFUNDED: "Refunded" } as Record<string, string>)[order.holding.status] ?? order.holding.status}
+            {({ CHARGED: hold ? "Hold placed ✓ — you're charged only the final amount at delivery" : "Paid ✓ — Piggyback holds it until delivery", PROCESSING: "Paid ✓ — bank payment clearing", REQUIRES_ACTION: "Waiting for your bank's confirmation", FAILED: "Payment failed", SETTLED: "Settled", REFUNDED: "Refunded" } as Record<string, string>)[order.holding.status] ?? order.holding.status}
             {" · "}{order.holding.provider === "simulated" ? "test mode" : "Stripe"}
           </p>
         )}
@@ -174,11 +179,13 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <div className="card stack">
           <p className="muted" style={{ margin: 0 }}>
             {store
-              ? `You pay ${formatCents(order.authorizedTotalCents)} now (the price limit plus fees). Piggyback holds it until your QR handoff; anything the runner doesn't spend is refunded automatically.`
+              ? hold
+                ? `We place an authorization hold of up to ${formatCents(order.authorizedTotalCents)} on your card (price limit, estimated tax and fees). At delivery you're charged only the real receipt amount plus fees; the rest of the hold is released, so there's nothing to refund.`
+                : `You pay ${formatCents(order.authorizedTotalCents)} now (the price limit plus fees). Piggyback holds it until your QR handoff; anything the runner doesn't spend is refunded automatically.`
               : `You pay ${formatCents(order.authorizedTotalCents)} now (runner + Piggyback fee). Your food itself must already be paid in the ${destination} app — if the restaurant says it isn't, the runner won't pay and only the ${formatCents(order.runnerFeeCents)} runner fee is kept.`}
             {!trip && " Runners see your request as soon as it's paid. Cancel any time before someone accepts for a full refund."}
           </p>
-          <PayButton orderId={order.id} label={`Pay ${formatCents(order.authorizedTotalCents)}`} methodLabel={me.paymentMethodLabel} publishableKey={stripePublishableKey()} />
+          <PayButton orderId={order.id} label={hold && store ? `Place order & authorize up to ${formatCents(order.authorizedTotalCents)}` : `Pay ${formatCents(order.authorizedTotalCents)}`} methodLabel={me.paymentMethodLabel} publishableKey={stripePublishableKey()} />
           <ActionForm action={orderAction} hidden={hidden}>
             <Submit name="op" value="cancel" className="btn ghost">Cancel</Submit>
           </ActionForm>
@@ -282,7 +289,7 @@ function FoodNotPaidButton({ orderId, runnerFee }: { orderId: string; runnerFee:
   );
 }
 
-function RunnerPanel({ order }: { order: FullOrder }) {
+function RunnerPanel({ order, receipt }: { order: FullOrder; receipt: { totalCents: number; status: string } | null }) {
   const s = order.status;
   const hidden = { orderId: order.id };
   const card = order.card;
@@ -347,7 +354,21 @@ function RunnerPanel({ order }: { order: FullOrder }) {
             {order.actualSpendCents ? (
               <>
                 <p>Paid <b>{formatCents(order.actualSpendCents)}</b> with the Piggyback card.</p>
-                <ReturningForm orderId={order.id} label="Back and ready" />
+                {receipt ? (
+                  <>
+                    <p className="muted">Receipt {formatCents(receipt.totalCents)} uploaded{receipt.status === "FLAGGED" ? " — flagged for review" : " ✓"}.</p>
+                    <ReturningForm orderId={order.id} label="Back and ready" />
+                  </>
+                ) : (
+                  <ActionForm action={orderAction} hidden={{ ...hidden, op: "receipt" }}>
+                    <label className="field"><span>Receipt photo (required)</span><input type="file" name="receipt" accept="image/*" capture="environment" /></label>
+                    <div className="grid2">
+                      <label className="field"><span>Receipt total ($)</span><input name="total" type="number" step="0.01" min="0" inputMode="decimal" placeholder="read from photo" /></label>
+                      <label className="field"><span>Tax ($)</span><input name="tax" type="number" step="0.01" min="0" inputMode="decimal" placeholder="read from photo" /></label>
+                    </div>
+                    <Submit className="btn" pendingText="Reading receipt…">Upload receipt</Submit>
+                  </ActionForm>
+                )}
               </>
             ) : (
               <>

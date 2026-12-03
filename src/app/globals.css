@@ -1,9 +1,10 @@
 :root {
-  --bg: #f6f4f1;
+  --bg: #fbf3e4; /* cream, from the pig logo */
   --card: #ffffff;
-  --ink: #1d1b19;
+  --ink: #3a1420; /* logo outline maroon */
   --muted: #6f6a64;
-  --line: #e7e2dc;
+  --line: #eadfca;
+  --accent: #ffc72c; /* cart yellow */
   --brand: #e8456b;
   --brand-ink: #ffffff;
   --brand-soft: #fde7ec;
@@ -151,6 +152,34 @@ textarea { min-height: 72px; resize: vertical; }
 .avatar.lg { width: 64px; height: 64px; font-size: 24px; }
 .hero { text-align: center; padding: 32px 8px 16px; }
 .hero .mark { font-size: 44px; }
+img.mark.logo { display: block; border-radius: 22%; object-fit: cover; }
+.hero img.mark.logo { margin: 0 auto 8px; width: 88px; height: 88px; box-shadow: 0 6px 18px rgba(58, 20, 32, 0.15); }
+.tabbar img.mark.logo, .side-brand img.mark.logo { width: 32px; height: 32px; display: inline-block; vertical-align: middle; }
+
+/* Admin dashboard (dark) */
+.dash { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 24px; background: #15131a; padding: 14px; border-radius: 18px; color: #f3eef6; }
+.dash-map { grid-column: 1; grid-row: 1 / span 2; min-height: 360px; }
+.dash-kpis { grid-column: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+.dash-latest { grid-column: 2; }
+.dash-sales { grid-column: 1 / span 2; }
+.dash-card { background: #211e27; border: 1px solid #2f2b37; border-radius: 14px; padding: 12px 14px; }
+.dash-card a, .dash a { color: inherit; }
+.dash-l { color: #9a9aa5; font-size: 12px; }
+.dash-v { font-size: 26px; font-weight: 700; margin-top: 2px; }
+.tiles-dark { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6); }
+.map-badge { position: absolute; z-index: 500; top: 10px; left: 10px; background: rgba(21, 19, 26, 0.85); color: #ffc72c; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
+@media (max-width: 1000px) {
+  .dash { grid-template-columns: 1fr; }
+  .dash-map, .dash-kpis, .dash-latest, .dash-sales { grid-column: 1; grid-row: auto; }
+}
+
+/* Admin terminal */
+.term { background: #0d0c10; color: #e6e1ea; border-radius: 14px; padding: 14px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-height: 60vh; display: flex; flex-direction: column; }
+.term pre { margin: 0 0 6px; white-space: pre-wrap; word-break: break-word; font: inherit; }
+.term .cmd { color: #ffc72c; }
+.term .err { color: #ff7a7a; }
+.term form { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; border-top: 1px solid #26232c; }
+.term input { flex: 1; background: transparent; border: 0; color: inherit; font: inherit; outline: none; }
 .hero h1 { font-size: 32px; }
 img.shot { width: 100%; border-radius: 12px; border: 1px solid var(--line); max-height: 280px; object-fit: contain; background: var(--bg); }
 video.scanner { width: 100%; border-radius: 16px; background: #000; aspect-ratio: 1; object-fit: cover; }

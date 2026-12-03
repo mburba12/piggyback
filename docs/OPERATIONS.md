@@ -36,7 +36,7 @@ npm test           # uses TEST_DATABASE_URL, which is wiped on every run
 | `RESEND_API_KEY`, `EMAIL_FROM` | for real users | sends verification and reset codes |
 | `DEMO_MODE` | demo only | `true` shows codes on screen when email isn't set up |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | for real money | empty = simulator |
-| `ANTHROPIC_API_KEY` | optional | Claude reads screenshots |
+| `ANTHROPIC_API_KEY` | optional | Claude reads screenshots and receipts (docs/AI-COSTS.md) |
 
 ## 3. Changing the database on Neon (read this first)
 
@@ -53,8 +53,9 @@ npm test           # uses TEST_DATABASE_URL, which is wiped on every run
    `CREATE TABLE IF NOT EXISTS`, `ALTER TABLE … ADD COLUMN IF NOT EXISTS`).
 4. Run it in the Neon SQL editor, then deploy the code.
 
-Pending: `prisma/sql/2026-11-30-upload-table.sql` (screenshots table). **Run it before deploying
-this version**, or store orders will fail.
+Pending, in this order. **Run them before deploying this version**:
+1. `prisma/sql/2026-11-30-upload-table.sql` (screenshots table)
+2. `prisma/sql/2026-12-03-holds-gps-receipts-admin.sql` (card holds, GPS, receipts, usernames)
 
 ## 4. Scheduled jobs
 
@@ -81,3 +82,29 @@ Off Vercel, the server runs the same jobs every 5 minutes (turn off with `SCHEDU
 * **Payouts:** approve or reject held payouts; "Run Friday payouts now".
 * **Users → a user:** unlock, suspend, mark trusted/new, wallet adjustment (logged).
 * Every admin action is written to the **Audit log**. Ledger rows are never edited or deleted.
+
+## 7. Company admin account
+
+The admin area is invisible to everyone else (404). Create or update the company admin once,
+from your PC, with the password only in your shell or local `.env` (never in git):
+
+```powershell
+$env:DATABASE_URL="<neon url>"; $env:ADMIN_EMAIL="<email>"; $env:ADMIN_USERNAME="<username>"; $env:ADMIN_NAME="PIGGYBACK DELIVERY"; $env:ADMIN_PASSWORD="<password>"; npm run admin:create
+```
+
+Then sign in at `/login` with the email or the username and open `/admin`. Running it again
+resets the password and signs the admin out everywhere. Close the terminal afterwards so the
+password isn't left in the session.
+
+## 8. Stripe setup
+
+1. Dashboard → Developers → API keys: `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`.
+2. Connect → Settings: enable Express accounts (runners' identity checks and payouts).
+3. Issuing: apply for access (virtual cards). Until approved, cards are simulated.
+4. Webhooks → add `https://<site>/api/webhooks/stripe`, "Listen to events on Connected accounts"
+   too, with: `payment_intent.succeeded`, `payment_intent.amount_capturable_updated`,
+   `payment_intent.payment_failed`, `payment_intent.canceled`, `charge.dispute.created`,
+   `charge.dispute.closed`, `issuing_authorization.request`, `issuing_transaction.created`,
+   `account.updated`, `payout.paid`, `payout.failed`. Put its signing secret in
+   `STRIPE_WEBHOOK_SECRET`.
+5. Check Admin → Stripe (or `stripe status` in the terminal).

@@ -10,6 +10,7 @@ import { audit } from "../audit";
 import * as svc from "../orders/service";
 import { quoteRestaurant, storeRunnerFeeCents } from "../pricing";
 import { assertCanPostTo } from "../groups";
+import { arriveAtStore, submitReceipt } from "../trips/tracking";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -86,6 +87,13 @@ export async function cancelTripAction(tripId: string) {
   }
   revalidatePath("/");
   redirect("/activity");
+}
+
+export async function arriveAction(tripId: string, fd: FormData) {
+  const me = await requireMember();
+  const lat = Number(str(fd, "lat")), lng = Number(str(fd, "lng"));
+  await arriveAtStore(me.id, tripId, str(fd, "lat") && str(fd, "lng") ? { lat, lng } : null);
+  revalidatePath(`/trips/${tripId}`);
 }
 
 export async function startTripAction(tripId: string) {
@@ -210,6 +218,15 @@ export async function orderAction(_: FormState, fd: FormData): Promise<FormState
       case "rejectAlt": await svc.respondToAlternative(me.id, orderId, false); break;
       case "pickedUp": await svc.markPickedUp(me.id, orderId); break;
       case "foodNotPaid": await svc.reportFoodNotPaid(me.id, orderId); break;
+      case "receipt": {
+        const o = await db.order.findUnique({ where: { id: orderId } });
+        if (!o?.tripId) throw new svc.OrderError("No trip");
+        const money = (k: string) => (str(fd, k) ? Math.round(Number(str(fd, k)) * 100) : null);
+        const photo = fd.get("receipt");
+        const r = await submitReceipt(me.id, o.tripId, { photo: photo instanceof File && photo.size > 0 ? photo : null, totalCents: money("total"), taxCents: money("tax") });
+        if (r.receipt.status === "FLAGGED") return { ok: `Receipt saved but flagged: ${r.checks.filter((c) => !c.ok).map((c) => c.detail).join("; ")}. An admin will review it.` };
+        break;
+      }
       case "returning": await svc.markReturning(me.id, orderId, str(fd, "eta") ? Number(str(fd, "eta")) : null); break;
       case "cardPurchase": {
         const d = await svc.simulateCardPurchase(me.id, orderId, str(fd, "merchant"), Math.round(Number(str(fd, "amount")) * 100));

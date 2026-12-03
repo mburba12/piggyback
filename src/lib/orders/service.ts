@@ -14,7 +14,7 @@
  */
 import { db } from "../db";
 import { notify } from "../notify";
-import { payments, type ChargeResult } from "../payments/provider";
+import { payments, usesHold, type ChargeResult } from "../payments/provider";
 import { cardIssuer, decideAuthorization } from "../cards/issuer";
 import { analyzeOrderConfirmation, analyzeProduct, checkFoodPayment, type FoodPaymentCheck } from "../ai/analyzer";
 import { saveUpload } from "../storage";
@@ -278,7 +278,9 @@ export async function confirmPayment(userId: string, orderId: string) {
 async function finishCharge(order: LoadedOrder, res: ChargeResult, attempt: number): Promise<{ status: "paid" | "requires_action"; clientSecret?: string }> {
   const provider = payments();
   const status = res.status === "succeeded" ? "CHARGED" : res.status === "processing" ? "PROCESSING" : res.status === "requires_action" ? "REQUIRES_ACTION" : "FAILED";
-  const fields = { provider: provider.name, providerRef: res.ref, status, attempt, authorizedCents: order.authorizedTotalCents };
+  const methodType = order.requester.paymentMethodType === "BANK" ? "BANK" : "CARD";
+  const captureMethod = usesHold(methodType) ? "MANUAL" : "AUTOMATIC";
+  const fields = { provider: provider.name, providerRef: res.ref, status, attempt, authorizedCents: order.authorizedTotalCents, captureMethod };
   const holding = order.holding
     ? await db.holding.update({ where: { id: order.holding.id }, data: fields })
     : await db.holding.create({ data: { orderId: order.id, ...fields } });
@@ -293,7 +295,7 @@ async function finishCharge(order: LoadedOrder, res: ChargeResult, attempt: numb
 
   // Charged: record it once, then the order is PAID.
   const recorded = await db.ledgerEntry.findFirst({ where: { holdingId: holding.id, type: "CHARGE" } });
-  if (!recorded) await db.ledgerEntry.create({ data: { holdingId: holding.id, type: "CHARGE", amountCents: order.authorizedTotalCents, memo: `Paid by customer (${res.ref})${status === "PROCESSING" ? " — bank debit clearing" : ""}` } });
+  if (!recorded) await db.ledgerEntry.create({ data: { holdingId: holding.id, type: "CHARGE", amountCents: order.authorizedTotalCents, memo: `${captureMethod === "MANUAL" ? "Authorization hold placed" : "Paid by customer"} (${res.ref})${status === "PROCESSING" ? " — bank debit clearing" : ""}` } });
   if (order.status === "AWAITING_PAYMENT") await afterPaid(order.id);
   return { status: "paid" };
 }
@@ -303,7 +305,7 @@ async function afterPaid(orderId: string) {
   const claimed = await db.order.updateMany({ where: { id: orderId, status: "AWAITING_PAYMENT" }, data: { status: "PAID" } });
   if (claimed.count !== 1) return;
   const order = await loadOrder(orderId);
-  await event(orderId, order.requesterId, "PAID", `${formatCents(order.authorizedTotalCents)} paid — Piggyback holds it until delivery`);
+  await event(orderId, order.requesterId, "PAID", order.holding?.captureMethod === "MANUAL" ? `Authorization hold of up to ${formatCents(order.authorizedTotalCents)} placed. You're charged only the final amount at delivery.` : `${formatCents(order.authorizedTotalCents)} paid — Piggyback holds it until delivery`);
   if (order.openRequest && !order.trip) {
     await db.openRequest.update({ where: { id: order.openRequest.id }, data: { status: "OPEN" } });
     return;
@@ -351,6 +353,19 @@ export async function paymentSucceededLater(providerRef: string) {
       await closeOrder(await loadOrder(holding.orderId), holding.order.status, null, "Late payment refunded (order was already closed)");
     }
   }
+}
+
+/**
+ * Give unused money back. On a card hold, capture only what's kept and the rest is released
+ * (never charged, so no refund). On a charge (bank debit), refund. Returns the ledger type.
+ */
+async function returnMoney(h: { providerRef: string; captureMethod: string; status: string }, keepCents: number, backCents: number, key: string): Promise<"RELEASE" | "REFUND"> {
+  if (h.captureMethod === "MANUAL" && h.status !== "SETTLED") {
+    await payments().capture(h.providerRef, keepCents, `capture-${key}`);
+    return "RELEASE";
+  }
+  if (backCents > 0) await payments().refund(h.providerRef, backCents, `refund-${key}`);
+  return "REFUND";
 }
 
 // ───────────────────────── runner actions ─────────────────────────
@@ -454,7 +469,7 @@ export async function reportFoodNotPaid(userId: string, orderId: string) {
 
   const fee = Math.min(order.runnerFeeCents, holding.authorizedCents);
   const refund = holding.authorizedCents - fee;
-  if (refund > 0) await payments().refund(holding.providerRef, refund, `refund-${orderId}-foodnotpaid`);
+  const backType = await returnMoney(holding, fee, refund, `${orderId}-foodnotpaid`);
   await db.holding.update({
     where: { id: holding.id },
     data: {
@@ -462,7 +477,7 @@ export async function reportFoodNotPaid(userId: string, orderId: string) {
       ledger: {
         create: [
           { type: "RUNNER_EARNING", amountCents: fee, memo: `Runner fee → ${order.trip.runner.name} (food was not prepaid)` },
-          ...(refund ? [{ type: "REFUND", amountCents: refund, memo: "Piggyback fee refunded" }] : []),
+          ...(refund ? [{ type: backType, amountCents: refund, memo: backType === "RELEASE" ? "Rest of the hold released" : "Piggyback fee refunded" }] : []),
         ],
       },
     },
@@ -482,6 +497,8 @@ export async function markReturning(userId: string, orderId: string, etaMinutes:
   if (order.kind === "STORE") {
     assertStatus(order, "FOUND", "ALT_APPROVED");
     if (!order.actualSpendCents) throw new OrderError("Pay with the Piggyback card before marking Back and Ready");
+    const receipt = await db.receipt.findFirst({ where: { tripId: order.trip.id, status: { not: "REJECTED" } } });
+    if (!receipt) throw new OrderError("Upload the store receipt before marking Back and Ready");
   } else {
     assertStatus(order, "PICKED_UP");
   }
@@ -547,7 +564,7 @@ async function settle(orderId: string) {
     platformFee = order.platformFeeCents;
   }
 
-  if (refund > 0) await payments().refund(holding.providerRef, refund, `refund-${orderId}-settle`);
+  const backType = await returnMoney(holding, kept, refund, `${orderId}-settle`);
   if (order.card) {
     await cardIssuer().cancel(order.card.providerRef);
     await db.virtualCard.update({ where: { id: order.card.id }, data: { status: "CANCELLED" } });
@@ -562,7 +579,7 @@ async function settle(orderId: string) {
           ...(merchantSpend ? [{ type: "MERCHANT_SPEND", amountCents: merchantSpend, memo: `Paid to ${order.trip.destination} with the order's virtual card` }] : []),
           { type: "RUNNER_EARNING", amountCents: order.runnerFeeCents, memo: `Runner fee → ${order.trip.runner.name} (earnings, 24-hour review)` },
           { type: "PLATFORM_FEE", amountCents: platformFee, memo: "Piggyback fee" },
-          ...(refund ? [{ type: "REFUND", amountCents: refund, memo: "Unused amount refunded to customer" }] : []),
+          ...(refund ? [{ type: backType, amountCents: refund, memo: backType === "RELEASE" ? "Unused part of the hold released (never charged)" : "Unused amount refunded to customer" }] : []),
         ],
       },
     },
@@ -570,7 +587,7 @@ async function settle(orderId: string) {
   await creditEarning(order.trip.runnerId, orderId, order.runnerFeeCents, `${order.trip.destination} run for ${order.requester.name}`);
   await db.order.update({ where: { id: orderId }, data: { status: "COMPLETED", completedAt: new Date(), platformFeeCents: platformFee } });
   await event(orderId, null, "SETTLED", `Customer paid ${formatCents(kept)}${refund ? ` (${formatCents(refund)} refunded)` : ""}; runner earned ${formatCents(order.runnerFeeCents)}`);
-  await notify(order.requesterId, "Delivered — rate your runner", refund ? `Final total ${formatCents(kept)}. ${formatCents(refund)} is on its way back to you.` : `Final total ${formatCents(kept)}.`, `/orders/${orderId}`);
+  await notify(order.requesterId, "Delivered — rate your runner", refund ? `Final total ${formatCents(kept)}. ${backType === "RELEASE" ? `The other ${formatCents(refund)} of the hold was released.` : `${formatCents(refund)} is on its way back to you.`}` : `Final total ${formatCents(kept)}.`, `/orders/${orderId}`);
   await notify(order.trip.runnerId, `You earned ${formatCents(order.runnerFeeCents)}`, "It'll be available after the 24-hour review. Rate your customer!", `/wallet`);
 
   const open = await db.order.count({ where: { tripId: order.tripId, status: { notIn: [...CLOSED, "COMPLETED"] } } });
@@ -584,11 +601,12 @@ async function settle(orderId: string) {
 async function closeOrder(order: LoadedOrder, status: string, actorId: string | null, detail: string) {
   const h = order.holding;
   if (h && CHARGED.includes(h.status)) {
-    const amount = Math.max(0, h.authorizedCents - h.releasedCents - (order.card?.spentCents ?? 0));
-    if (amount > 0) await payments().refund(h.providerRef, amount, `refund-${order.id}-close`);
+    const spent = order.card?.spentCents ?? 0;
+    const amount = Math.max(0, h.authorizedCents - h.releasedCents - spent);
+    const backType = await returnMoney(h, Math.min(spent, h.authorizedCents), amount, `${order.id}-close`);
     await db.holding.update({
       where: { id: h.id },
-      data: { status: "REFUNDED", releasedCents: h.releasedCents + amount, ledger: { create: { type: "REFUND", amountCents: amount, memo: detail } } },
+      data: { status: "REFUNDED", capturedCents: backType === "RELEASE" ? Math.min(spent, h.authorizedCents) : h.capturedCents, releasedCents: h.releasedCents + amount, ledger: { create: { type: backType, amountCents: amount, memo: detail } } },
     });
   } else if (h && h.status === "REQUIRES_ACTION") {
     await db.holding.update({ where: { id: h.id }, data: { status: "FAILED" } });
@@ -613,6 +631,7 @@ export async function cancelOrder(userId: string, orderId: string, isAdmin = fal
     assertRequester(order, userId);
     assertStatus(order, "AWAITING_PAYMENT", "PAID");
     if (order.trip && order.trip.status === "IN_PROGRESS") throw new OrderError("Your runner already left — report a problem instead");
+    if (order.trip?.arrivedAt) throw new OrderError("Your runner is at the store, so the order is locked");
   }
   await closeOrder(order, "CANCELLED", userId, isAdmin ? "Cancelled by admin — full refund" : order.status === "PAID" ? "Cancelled by customer — full refund" : "Cancelled by customer");
   if (!isAdmin && order.status === "PAID" && order.trip) await notify(order.trip.runnerId, "Order cancelled", `${order.requester.name} cancelled before the trip left`, `/trips/${order.trip.id}`);

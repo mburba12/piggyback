@@ -16,7 +16,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
     <div className="app auth">
       <div className="screen">
         <div className="hero">
-          <div className="mark">🛍️</div>
+          <img className="mark logo" src="/logo-160.webp" alt="Piggyback" width={88} height={88} />
           <h1>Join Piggyback</h1>
           <p className="muted">Neighbors running errands for neighbors.</p>
         </div>

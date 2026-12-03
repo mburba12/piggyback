@@ -242,7 +242,72 @@ change.
     anything else), so a test run can never wipe production.
 95. **The seed only fills an empty database**: it exits if any users exist.
 
+## Spec v2: holds, GPS, receipts, admin, brand (Master Specification + payment flow document)
+
+96. **Card payments are authorization holds, not charges.** At order time the card gets a hold of
+    price limit + estimated tax + runner fee + Piggyback fee ("Place order & authorize up to $X").
+    At delivery Piggyback captures only the real amount (receipt spend + runner fee + recalculated
+    fee) and Stripe releases the rest, so customers never wait for refunds. Ledger: `CHARGE`
+    (hold placed), then `RELEASE` for the unused part. Recommendation followed from the spec.
+97. **Bank (ACH) payments stay charge-then-refund**, because bank debits can't be put on hold.
+    `Holding.captureMethod` is `MANUAL` (hold) or `AUTOMATIC` (charge); everything else is shared.
+98. **The internal status name stays `CHARGED`** for "money secured" (hold or charge) so reports,
+    limits and tests keep working; the screens say "Hold placed" for holds.
+99. **Card holds expire after about 7 days at Stripe.** If Stripe voids an open hold
+    (`payment_intent.canceled`), the order is cancelled and the customer notified. Requests that
+    wait for a runner longer than that should be re-authorized (future work).
+100. **Orders lock when the runner checks in at the store** ("I'm at the store", GPS recorded).
+     After that, the customer can't cancel or change the order (already true once the trip left;
+     now also enforced at arrival). The runner shops in join order: first come, first served.
+101. **Live GPS for customers.** While a trip is active, the runner's trip page shares its position
+     every ~15 s (screen kept awake). Customers see the runner and trail on a map on their order
+     page (refreshes every 10 s) until delivery. Only that order's customer, the runner and admins
+     can see it. Points are kept (TripLocation) for disputes. Background tracking needs the native
+     app; a browser stops GPS when the page is closed.
+102. **Maps cost $0:** Leaflet + OpenStreetMap tiles, no API key. The admin map uses the same tiles
+     darkened with CSS. At real traffic, move to a paid tile plan (MapTiler or Stadia, free tiers
+     first) to follow OpenStreetMap's tile policy.
+103. **A receipt is required before "Back and ready"** on store trips (one per trip). Checks:
+     merchant name, printed time vs trip time, GPS within 800 m of the store check-in, total within
+     2% (min 50¢) of what the virtual cards spent, and every order matched to a receipt line. Any
+     failed check marks it FLAGGED for admin review (Admin → Receipts, or the terminal) but doesn't
+     block the delivery.
+104. **Tax is split across orders by each order's share of the merchandise**, rounded so the parts
+     add up to the exact receipt tax (`allocateTax`).
+105. **OCR/AI at the lowest cost** (details: docs/AI-COSTS.md):
+     receipts → one Claude Haiku 5.5 vision call (OCR + structured fields, ≈ $0.0005 each);
+     receipt line → order matching → plain word matching on the server ($0);
+     product screenshot price checks → Claude Opus 5.5 with web search (needs current prices);
+     no key → manual totals and the offline estimate. No separate OCR service (Google Vision,
+     Textract) is needed: they cost more per receipt and still need a model to structure the text.
+106. **One virtual card per order (kept), not per trip.** The spec asks for one card per trip.
+     Per-order cards give each customer their own limit and make the receipt check simpler;
+     recommendation: keep per-order cards until runners report that several taps at the register
+     is a problem, then switch (schema change: card `tripId`).
+107. **Hidden admin.** Every admin page and admin API returns the normal 404 to anyone who isn't a
+     signed-in admin, admin pages are `noindex`, and the member app never links to them (except
+     an admin's own profile). The demo-login list no longer mentions the admin account.
+108. **Company admin login:** email **or** username on the normal sign-in page (members keep
+     using email). The account is created by `npm run admin:create` from environment variables,
+     so the password is never in the code or git.
+109. **Admin terminal** (Admin → Terminal): a fixed command list (users, orders, refunds, live
+     trips, GPS tracks, receipts, fraud flags, payouts, Stripe and AI status, audit log). No shell
+     or SQL. Every command is audited; commands that move money or lock accounts need `--confirm`.
+110. **Admin overview** in the style of the reference: dark live map of runners, KPIs (delivered
+     this month, success rate, orders in transit, delayed, average delivery time), latest order
+     with its map, and a 30-day sales chart with Piggyback fees.
+111. **Brand: the pig in the cart is the logo** for the company and the app (app icons, sign-in
+     pages, sidebar, admin). Colors from the logo: cream background, maroon text, pink brand,
+     cart-yellow accent. Icons are regenerated by `node scripts/make-icons.mjs`.
+112. **Stripe products** (Admin → Stripe shows what's connected): Payments with manual capture,
+     SetupIntents/Payment Element, Connect Express (runner KYC + payouts), Issuing (virtual
+     cards), Radar. Webhook events listed there and in docs/OPERATIONS.md.
+
 ## Not done / needs you
+
+* **Run `prisma/sql/2026-12-03-holds-gps-receipts-admin.sql` on Neon** before deploying this
+  version (after the 2026-11-30 file). Then create the company admin (docs/OPERATIONS.md §7).
+* **Stripe webhook:** add `payment_intent.amount_capturable_updated` and `payment_intent.canceled`.
 
 * **Run `prisma/sql/2026-11-30-upload-table.sql` on Neon** before deploying this version
   (store orders need it). Then compare Neon with the schema (command in docs/OPERATIONS.md).

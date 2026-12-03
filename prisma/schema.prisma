@@ -43,6 +43,7 @@ model Subgroup {
 model User {
   id                    String             @id @default(cuid())
   email                 String             @unique
+  username              String?            @unique // optional sign-in name (staff accounts)
   passwordHash          String
   name                  String
   role                  String             @default("MEMBER") // MEMBER | ADMIN
@@ -156,6 +157,11 @@ model Trip {
   openRequest    OpenRequest? @relation("RequestTrip", fields: [fromRequestId], references: [id])
   groupId        String? // set: only members of this group can see the trip
   group          Group?       @relation(fields: [groupId], references: [id])
+  arrivedAt      DateTime? // runner confirmed "at the store" (GPS recorded): orders lock
+  storeLat       Float?
+  storeLng       Float?
+  locations      TripLocation[]
+  receipts       Receipt[]
 
   @@index([communityId, status, departureAt])
 }
@@ -240,7 +246,8 @@ model Holding {
   provider           String // stripe | simulated
   providerRef        String // PaymentIntent id
   // The customer pays up front; Piggyback holds the money until delivery is confirmed.
-  status             String // PROCESSING (bank debit clearing) | CHARGED | SETTLED | REFUNDED | FAILED
+  status             String // PROCESSING (bank debit clearing) | CHARGED (charged, or card hold placed) | SETTLED | REFUNDED | FAILED
+  captureMethod      String        @default("AUTOMATIC") // MANUAL = authorization hold, captured at settlement
   authorizedCents    Int // amount charged
   capturedCents      Int           @default(0) // amount Piggyback kept at settlement
   releasedCents      Int           @default(0) // amount refunded to the customer
@@ -498,4 +505,42 @@ model Upload {
   type      String // image/png | image/jpeg | image/webp | image/gif
   data      Bytes
   createdAt DateTime @default(now())
+}
+
+/// Runner GPS points while a trip is active. Kept for disputes.
+model TripLocation {
+  id         String   @id @default(cuid())
+  tripId     String
+  trip       Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  lat        Float
+  lng        Float
+  accuracyM  Float?
+  heading    Float?
+  speedMps   Float?
+  recordedAt DateTime @default(now())
+
+  @@index([tripId, recordedAt])
+}
+
+/// Store receipt for a trip (required before the runner heads back).
+model Receipt {
+  id            String   @id @default(cuid())
+  tripId        String
+  trip          Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  uploadPath    String?
+  merchant      String?
+  purchasedAt   DateTime?
+  subtotalCents Int?
+  taxCents      Int      @default(0)
+  totalCents    Int
+  linesJson     String? // [{ text, cents, orderId? }]
+  source        String // claude | manual
+  lat           Float?
+  lng           Float?
+  checksJson    String? // validation results
+  status        String   @default("SUBMITTED") // SUBMITTED | FLAGGED | APPROVED | REJECTED
+  createdAt     DateTime @default(now())
+
+  @@index([tripId])
+  @@index([status])
 }

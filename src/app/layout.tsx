@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "Piggyback on trips already happening.",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Piggyback", statusBarStyle: "default" },
-  icons: { icon: "/icon.svg", apple: "/icon-192.png" },
+  icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

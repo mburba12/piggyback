@@ -41,6 +41,8 @@ export interface ImageInput {
 }
 
 const MODEL = "claude-opus-5-5";
+/** Cheapest vision model ($0.10 / $0.50 per million tokens): receipts and other plain reading jobs. */
+export const CHEAP_MODEL = "claude-haiku-5-5";
 
 const productJsonSchema = {
   type: "object",
@@ -78,7 +80,7 @@ const orderJsonSchema = {
   },
 } as const;
 
-function hasAnthropicCredentials() {
+export function hasAnthropicCredentials() {
   return Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
 }
 
@@ -87,14 +89,14 @@ function firstText(content: Array<{ type: string }>): string {
   return "";
 }
 
-async function callClaude(params: { image: ImageInput; prompt: string; schema: object; webSearch: boolean }): Promise<unknown> {
+export async function callClaude(params: { image: ImageInput; prompt: string; schema: object; webSearch: boolean; cheap?: boolean }): Promise<unknown> {
   const client = new Anthropic();
   const request = {
-    model: MODEL,
-    max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: "medium", format: { type: "json_schema", schema: params.schema } },
+    model: params.cheap ? CHEAP_MODEL : MODEL,
+    max_tokens: params.cheap ? 4000 : 16000,
+    // Server-side fallback exists for Opus only; Haiku calls go without it.
+    ...(params.cheap ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
+    output_config: params.cheap ? { format: { type: "json_schema", schema: params.schema } } : { effort: "medium", format: { type: "json_schema", schema: params.schema } },
     tools: params.webSearch ? [{ type: "web_search_20260209", name: "web_search", max_uses: 3 }] : undefined,
     messages: [
       {

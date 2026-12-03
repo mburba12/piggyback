@@ -3,9 +3,14 @@ import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
+// Never indexed or previewed; non-admins get the normal 404 (see requireAdmin).
+export const metadata = { title: "Piggyback", robots: { index: false, follow: false } };
 
 const NAV = [
   ["Overview", "/admin"],
+  ["Terminal", "/admin/console"],
+  ["Receipts", "/admin/receipts"],
+  ["Stripe", "/admin/stripe"],
   ["Review queue", "/admin/review"],
   ["Users", "/admin/users"],
   ["Communities", "/admin/communities"],
@@ -33,7 +38,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="admin">
       <aside>
         <div style={{ padding: "0 12px 12px" }}>
-          <b>🛍️ Piggyback Admin</b>
+          <b className="row" style={{ gap: 8 }}><img src="/logo-160.webp" alt="" width={28} height={28} style={{ borderRadius: 8 }} /> Piggyback Admin</b>
           <div className="muted" style={{ fontSize: 12 }}>{admin.email}</div>
         </div>
         {NAV.map(([label, href]) => (
