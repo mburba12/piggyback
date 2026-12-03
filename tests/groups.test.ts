@@ -6,6 +6,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "piggy
 import { db } from "@/lib/db";
 import * as groups from "@/lib/groups";
 import * as svc from "@/lib/orders/service";
+import { connected } from "./helpers";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const shot = () => new File([PNG], "shot.png", { type: "image/png" });
@@ -19,7 +20,7 @@ beforeAll(async () => {
   const c2 = await mkC("OtherU");
   communityId = c.id;
   otherCommunityId = c2.id;
-  const mk = (n: string, cc: typeof c) => db.user.create({ data: { name: n, email: `${n}-${Date.now()}@g.edu`, passwordHash: "x", membership: { create: { communityId: cc.id, subgroupId: cc.subgroups[0].id } } } });
+  const mk = (n: string, cc: typeof c) => db.user.create({ data: { name: n, email: `${n}-${Date.now()}@g.edu`, passwordHash: "x", ...connected(), membership: { create: { communityId: cc.id, subgroupId: cc.subgroups[0].id } } } });
   owner = (await mk("owner", c)).id;
   friend = (await mk("friend", c)).id;
   outsider = (await mk("outsider", c)).id;
@@ -74,9 +75,13 @@ describe("groups", () => {
     expect(o.status).toBe("AWAITING_PAYMENT");
 
     await expect(groups.assertCanPostTo(g.id, outsider, communityId)).rejects.toThrow(/groups you're in/);
-    const req = await db.openRequest.create({ data: { communityId, groupId: g.id, creatorId: friend, kind: "STORE", title: "Need chips", destination: "Aldi", neededBy: soon() } });
-    await expect(svc.acceptOpenRequest(outsider, communityId, req.id, soon())).rejects.toThrow(/not found/);
-    const t = await svc.acceptOpenRequest(owner, communityId, req.id, soon());
+    const ro = await svc.createRequest({
+      userId: friend, communityId, groupId: g.id, kind: "STORE", title: "Need chips", destination: "Aldi", withinHours: 1,
+      note: "$3.99", screenshot: shot(), itemCount: 1, largeMeal: false, prepaidConfirmed: false,
+    });
+    await svc.payOrder(friend, ro.id);
+    await expect(svc.acceptOpenRequest(outsider, communityId, ro.openRequestId!, soon())).rejects.toThrow(/not found/);
+    const t = await svc.acceptOpenRequest(owner, communityId, ro.openRequestId!, soon());
     expect(t.groupId).toBe(g.id); // stays private
   });
 

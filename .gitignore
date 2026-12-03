@@ -8,3 +8,6 @@ dist/
 installer/stage/
 installer/stage/
 data/*.csv
+
+# local screenshot storage (UPLOADS_DIR / old default)
+/uploads/

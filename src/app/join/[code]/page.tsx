@@ -18,7 +18,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
     <div className="app">
       <div className="screen">
         <div className="hero">
-          <div className="mark">🛍️</div>
+          <img className="mark logo" src="/logo-160.webp" alt="Piggyback" width={88} height={88} />
           <h1>{group ? `Join ${group.name}` : "Invite link"}</h1>
         </div>
         {body}

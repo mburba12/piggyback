@@ -9,13 +9,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div className="app auth">
       <div className="screen">
         <div className="hero">
-          <div className="mark">🛍️</div>
+          <img className="mark logo" src="/logo-160.webp" alt="Piggyback" width={88} height={88} />
           <h1>Piggyback</h1>
           <p className="muted">Someone&apos;s already going. Tag along.</p>
         </div>
         {invited && <div className="alert info">Sign in to join the group you were invited to.</div>}
         <ActionForm action={loginAction} hidden={next ? { next } : undefined}>
-          <label className="field"><span>Email</span><input name="email" type="email" autoComplete="email" inputMode="email" required /></label>
+          <label className="field"><span>Email</span><input name="email" type="text" autoComplete="username" inputMode="email" autoCapitalize="none" required /></label>
           <label className="field"><span>Password</span><input name="password" type="password" autoComplete="current-password" required /></label>
           <Submit pendingText="Signing in…">Sign in</Submit>
         </ActionForm>

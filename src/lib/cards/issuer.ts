@@ -1,6 +1,6 @@
 /**
- * Virtual card issuing. One card per store order: merchant-restricted, limited to the
- * authorized spending cap, and time-limited. Runner adds it to Apple Pay / Google Pay.
+ * Virtual card issuing. One card per store trip: merchant-restricted, limited to the sum of
+ * the trip's order caps (lowered when an order drops out), and time-limited. Runner adds it to Apple Pay / Google Pay.
  *
  * Expiry and merchant-name checks are enforced in `authorizeCardSpend` (called from the
  * Stripe `issuing_authorization.request` webhook in production, or the simulator in dev).
@@ -17,7 +17,8 @@ export interface IssuedCard {
 
 export interface CardIssuer {
   readonly name: "stripe_issuing" | "simulated";
-  issue(params: { orderId: string; runnerName: string; runnerEmail: string; merchant: string; limitCents: number; expiresAt: Date }): Promise<IssuedCard>;
+  issue(params: { tripId: string; runnerName: string; runnerEmail: string; merchant: string; limitCents: number; expiresAt: Date }): Promise<IssuedCard>;
+  setLimit(ref: string, limitCents: number): Promise<void>;
   cancel(ref: string): Promise<void>;
 }
 
@@ -34,6 +35,7 @@ class SimulatedCardIssuer implements CardIssuer {
       categories: categoriesFor(p.merchant),
     };
   }
+  async setLimit() {}
   async cancel() {}
 }
 
@@ -41,9 +43,10 @@ class StripeIssuingCardIssuer implements CardIssuer {
   readonly name = "stripe_issuing" as const;
   constructor(private stripe: Stripe) {}
 
-  async issue(p: { orderId: string; runnerName: string; runnerEmail: string; merchant: string; limitCents: number }) {
-    // One cardholder per runner would be cached on the user in production; kept inline here.
-    const holder = await this.stripe.issuing.cardholders.create({
+  async issue(p: { tripId: string; runnerName: string; runnerEmail: string; merchant: string; limitCents: number }) {
+    // One cardholder per runner, reused across trips.
+    const found = await this.stripe.issuing.cardholders.list({ email: p.runnerEmail, status: "active", limit: 1 });
+    const holder = found.data[0] ?? await this.stripe.issuing.cardholders.create({
       type: "individual",
       name: p.runnerName,
       email: p.runnerEmail,
@@ -56,7 +59,7 @@ class StripeIssuingCardIssuer implements CardIssuer {
       currency: "usd",
       type: "virtual",
       status: "active",
-      metadata: { orderId: p.orderId, merchant: p.merchant },
+      metadata: { tripId: p.tripId, merchant: p.merchant },
       spending_controls: {
         allowed_categories: categories as Stripe.Issuing.CardCreateParams.SpendingControls.AllowedCategory[],
         spending_limits: [
@@ -66,6 +69,12 @@ class StripeIssuingCardIssuer implements CardIssuer {
       },
     });
     return { ref: card.id, last4: card.last4, categories };
+  }
+
+  async setLimit(ref: string, limitCents: number) {
+    await this.stripe.issuing.cards.update(ref, {
+      spending_controls: { spending_limits: [{ amount: Math.max(limitCents, 1), interval: "per_authorization" }, { amount: Math.max(limitCents, 1), interval: "all_time" }] },
+    });
   }
 
   async cancel(ref: string) {

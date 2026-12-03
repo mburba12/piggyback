@@ -53,7 +53,7 @@ export default async function PhonePage() {
 
         <div className="card">
           <b>Demo logins</b> <span className="muted">(password <code>piggyback123</code>)</span>
-          <div className="muted" style={{ marginTop: 4 }}>ava@olivet.edu · jordan@olivet.edu · admin@piggyback.test</div>
+          <div className="muted" style={{ marginTop: 4 }}>ava@olivet.edu · jordan@olivet.edu</div>
           <p className="muted" style={{ marginTop: 6, marginBottom: 0 }}>Tip: sign in as Ava on your phone and Jordan on this computer to play both sides of a trip.</p>
         </div>
 

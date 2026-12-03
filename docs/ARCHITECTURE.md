@@ -149,13 +149,20 @@ users are blocked at session load.
 
 ## 8. Production deployment
 
-* **App:** Vercel or a container on Fly.io/Render; `prisma migrate deploy` on release.
-* **DB:** managed PostgreSQL (Neon / RDS) — change `provider` in `schema.prisma`.
-* **Blobs:** S3 or Cloudflare R2 with private buckets and signed URLs.
+Current setup (day-to-day steps in **docs/OPERATIONS.md**):
+
+* **App:** Vercel (project `piggyback-jmsz`), deployed from GitHub `main`.
+* **DB:** Neon PostgreSQL. Schema changes go through reviewed SQL in `prisma/sql/`, never
+  `prisma db push` (Neon also holds the `zip_codes` import table that Prisma doesn't know about).
+* **Communities:** 41,711 US ZIP areas (slug `zip-XXXXX`, one "General" subgroup each) plus
+  schools and places. Search: `/api/community-search`.
+* **Blobs:** screenshots in the Postgres `Upload` table (Vercel has no writable disk). Move to
+  S3/R2 with signed URLs when storage grows.
 * **Stripe:** Connect (Express) for runner payouts, Issuing for cards, webhooks at
   `/api/webhooks/stripe` (`payment_intent.*`, `issuing_authorization.request`,
   `issuing_transaction.created`). Issuing requires a Stripe Issuing-approved account.
-* **Jobs:** a scheduled job (Vercel Cron) expires stale cards / trips and releases holds.
+* **Jobs:** Vercel Cron calls `/api/cron` daily (`vercel.json`, `CRON_SECRET`): Friday payouts,
+  request expiry, backups. Each job runs once per key (JobRun table).
 * **Observability:** structured logs + Sentry; OrderEvent is the business audit log.
 * **Scaling:** every query is community-scoped and indexed on `(communityId, status,
   departureAt)`; communities can be sharded later without changing the model.

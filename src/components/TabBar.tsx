@@ -30,7 +30,7 @@ export function TabBar({ unread, name, community, isAdmin }: { unread: number; n
   return (
     <div className="tabs">
       <div className="side-brand">
-        <span className="mark">🛍️</span>
+        <img className="mark logo" src="/logo-160.webp" alt="" width={32} height={32} />
         <div>
           <b>Piggyback</b>
           {community && <div className="muted">{community}</div>}

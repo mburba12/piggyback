@@ -9,7 +9,9 @@ import { canSee } from "@/lib/groups";
 import { isBlockedBetween } from "@/lib/blocks";
 import { accountType } from "@/lib/account";
 import { ActionForm, Submit } from "@/components/ActionForm";
-import { cancelTripAction, joinTripAction, startTripAction } from "@/lib/actions/member";
+import { arriveAction, cancelTripAction, joinTripAction, startTripAction } from "@/lib/actions/member";
+import { ArriveButton, RunnerTracker } from "@/components/RunnerTracker";
+import { TripCardPanel } from "@/components/TripCardPanel";
 
 export default async function TripPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -52,7 +54,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
         <Avatar name={trip.runner.name} />
         <div style={{ flex: 1 }}>
           <Link href={`/u/${trip.runnerId}`}><b>{trip.runner.name}</b></Link> {accountType(trip.runner) === "VERIFIED" && <span className="pill ok">✓ Verified</span>}
-          <div className="muted">{trip.runner.membership?.subgroup.name} · <RatingBadge avg={rating.avg} count={rating.count} /></div>
+          <div className="muted">{trip.runner.membership?.subgroup.name && trip.runner.membership.subgroup.name !== "General" ? `${trip.runner.membership.subgroup.name} · ` : ""}<RatingBadge avg={rating.avg} count={rating.count} /></div>
         </div>
         <span className="pill">{trip.status.replace("_", " ").toLowerCase()}</span>
       </div>
@@ -81,7 +83,11 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
                 <button className="btn">I&apos;m leaving now</button>
               </form>
             )}
+            {trip.status === "IN_PROGRESS" && <RunnerTracker tripId={trip.id} />}
+            {trip.status === "IN_PROGRESS" && !trip.arrivedAt && <ArriveButton action={arriveAction.bind(null, trip.id)} />}
+            {trip.arrivedAt && <div className="alert info">🔒 Checked in at the store {relTime(trip.arrivedAt)}. Orders are locked. Shop in join order (first come, first served).</div>}
             {trip.status === "IN_PROGRESS" && <Link href="/scan" className="btn">Scan handoff QR</Link>}
+            {isStore && ["IN_PROGRESS", "COMPLETED"].includes(trip.status) && <TripCardPanel tripId={trip.id} />}
             {["OPEN", "FULL"].includes(trip.status) && (
               <form action={cancelTripAction.bind(null, trip.id)}>
                 <button className="btn danger">Cancel trip (refunds everyone)</button>

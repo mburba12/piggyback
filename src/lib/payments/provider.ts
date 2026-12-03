@@ -35,7 +35,12 @@ export interface PaymentProvider {
   charge(p: { customerId: string; paymentMethodId: string; methodType: "CARD" | "BANK"; amountCents: number; description: string; orderId: string; email: string; idempotencyKey: string }): Promise<ChargeResult>;
   chargeStatus(ref: string): Promise<ChargeResult>;
   refund(ref: string, amountCents: number, idempotencyKey: string): Promise<string>;
+  /** Authorization hold: take `amountCents` (≤ the hold) and release the rest. 0 = void the hold. */
+  capture(ref: string, amountCents: number, idempotencyKey: string): Promise<void>;
 }
+
+/** Cards get an authorization hold (captured at delivery); bank debits can't be held, so they're charged. */
+export const usesHold = (methodType: "CARD" | "BANK") => methodType === "CARD";
 
 const short = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 14);
 
@@ -60,6 +65,7 @@ class SimulatedPaymentProvider implements PaymentProvider {
   async refund(_ref: string, _amount: number, idempotencyKey: string) {
     return `re_sim_${short(idempotencyKey)}`;
   }
+  async capture() {}
 }
 
 /** Test payment methods for the simulator — picked from a list, never typed in. */
@@ -69,7 +75,7 @@ export const SIMULATED_METHODS = {
 };
 
 function mapStatus(pi: Stripe.PaymentIntent): ChargeStatus {
-  if (pi.status === "succeeded") return "succeeded";
+  if (pi.status === "succeeded" || pi.status === "requires_capture") return "succeeded";
   if (pi.status === "processing") return "processing";
   if (pi.status === "requires_action" || pi.status === "requires_confirmation") return "requires_action";
   return "failed";
@@ -119,6 +125,8 @@ class StripePaymentProvider implements PaymentProvider {
           payment_method: p.paymentMethodId,
           payment_method_types: [p.methodType === "BANK" ? "us_bank_account" : "card"],
           confirm: true,
+          // Cards: authorization hold only; the final amount is captured at delivery and the rest released.
+          ...(usesHold(p.methodType) ? { capture_method: "manual" as const } : {}),
           // Bank debits use the mandate from setup; cards confirm on-session (3-D Secure is finished in the app).
           ...(p.methodType === "BANK" ? { off_session: true } : { use_stripe_sdk: true }),
           description: p.description,
@@ -141,6 +149,10 @@ class StripePaymentProvider implements PaymentProvider {
   async refund(ref: string, amountCents: number, idempotencyKey: string) {
     const r = await this.stripe.refunds.create({ payment_intent: ref, amount: amountCents }, { idempotencyKey });
     return r.id;
+  }
+  async capture(ref: string, amountCents: number, idempotencyKey: string) {
+    if (amountCents <= 0) await this.stripe.paymentIntents.cancel(ref, {}, { idempotencyKey });
+    else await this.stripe.paymentIntents.capture(ref, { amount_to_capture: amountCents }, { idempotencyKey });
   }
 }
 

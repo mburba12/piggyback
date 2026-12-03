@@ -3,14 +3,27 @@ import { COMMUNITY_KINDS } from "@/lib/constants";
 import { ActionForm, Submit } from "@/components/ActionForm";
 import { addSubgroupAction, createCommunityAction, toggleCommunityAction } from "@/lib/actions/admin";
 
-export default async function AdminCommunities() {
+/** 40k+ communities (every US ZIP) — so this page searches, and by default lists schools/places and anything with members, 50 at a time. */
+export default async function AdminCommunities({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q } = await searchParams;
+  const ci = (v: string) => ({ contains: v, mode: "insensitive" as const });
+  const [total, zipCount] = await Promise.all([db.community.count(), db.community.count({ where: { slug: { startsWith: "zip-" } } })]);
   const communities = await db.community.findMany({
+    where: q
+      ? { OR: [{ name: ci(q) }, { city: ci(q) }, { zipCode: { startsWith: q } }] }
+      : { OR: [{ slug: { not: { startsWith: "zip-" } } }, { memberships: { some: {} } }] },
+    take: 50,
     include: { subgroups: { include: { _count: { select: { memberships: true } } }, orderBy: { name: "asc" } }, _count: { select: { memberships: true } }, groups: { include: { owner: true, _count: { select: { members: true } } }, orderBy: { name: "asc" } } },
-    orderBy: { name: "asc" },
+    orderBy: [{ memberships: { _count: "desc" } }, { name: "asc" }],
   });
   return (
     <>
       <h1>Communities</h1>
+      <p className="muted">{total.toLocaleString()} communities ({zipCount.toLocaleString()} ZIP areas). Showing {q ? `matches for “${q}”` : "schools, places and anything with members"} — up to 50.</p>
+      <form className="inline-form" style={{ margin: "8px 0 12px" }}>
+        <input name="q" defaultValue={q} placeholder="Search name, city or ZIP" />
+        <button className="btn sm">Search</button>
+      </form>
       <div className="card" style={{ maxWidth: 640, margin: "12px 0 20px" }}>
         <h3>New community</h3>
         <ActionForm action={createCommunityAction}>

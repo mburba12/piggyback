@@ -12,6 +12,7 @@ import { audit } from "@/lib/audit";
  *  - issuing_authorization.request: real-time approve/decline of a runner's card tap
  *    (merchant name + expiry + cap enforced in our code, on top of Stripe spending controls).
  *  - issuing_transaction.created: final captured amount (used for holding capture).
+ *  - payment_intent.amount_capturable_updated / canceled: card authorization holds.
  *  - payment_intent.succeeded / payment_failed: bank debits that clear (or bounce) later,
  *    and 3-D Secure finished outside the app.
  *  - charge.dispute.created: chargeback → runner earnings on hold, fraud flag, admin review.
@@ -47,12 +48,21 @@ export async function POST(req: Request) {
     const card = await db.virtualCard.findFirst({ where: { providerRef: cardId } });
     // Reconcile: the captured amount can differ slightly from the authorization (e.g. tips do not apply in stores, but partial captures can).
     if (card && tx.type === "capture") {
-      await db.orderEvent.create({ data: { orderId: card.orderId, type: "CARD_CAPTURED", detail: `${tx.merchant_data.name} ${(Math.abs(tx.amount) / 100).toFixed(2)}` } });
+      const orderIds = card.orderId ? [card.orderId] : (await db.order.findMany({ where: { tripId: card.tripId ?? "-", kind: "STORE" }, select: { id: true } })).map((o) => o.id);
+      for (const orderId of orderIds) await db.orderEvent.create({ data: { orderId, type: "CARD_CAPTURED", detail: `${tx.merchant_data.name} ${(Math.abs(tx.amount) / 100).toFixed(2)}` } });
     }
   }
 
-  if (event.type === "payment_intent.succeeded") {
+  // A card hold that's ready to capture counts as paid (3-D Secure finished outside the app).
+  if (event.type === "payment_intent.succeeded" || event.type === "payment_intent.amount_capturable_updated") {
     await paymentSucceededLater((event.data.object as Stripe.PaymentIntent).id);
+  }
+  // Stripe voids holds that aren't captured within about 7 days. Our own voids happen after the
+  // holding is closed, so only an open hold is treated as lost.
+  if (event.type === "payment_intent.canceled") {
+    const pi = event.data.object as Stripe.PaymentIntent;
+    const h = await db.holding.findFirst({ where: { providerRef: pi.id } });
+    if (h && h.captureMethod === "MANUAL" && h.status === "CHARGED") await paymentFailedLater(pi.id, "the card authorization expired");
   }
   if (event.type === "payment_intent.payment_failed") {
     const pi = event.data.object as Stripe.PaymentIntent;

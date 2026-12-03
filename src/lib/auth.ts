@@ -10,7 +10,7 @@
  */
 import { SignJWT, jwtVerify } from "jose";
 import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import { db } from "./db";
 import { hashPassword, needsRehash, verifyPassword } from "./password";
@@ -93,8 +93,11 @@ export class LoginError extends Error {}
 let dummyHash: Promise<string> | null = null;
 
 /** Checks the password with lockout. Returns the user on success. */
-export async function attemptLogin(email: string, password: string) {
-  const user = await db.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+export async function attemptLogin(login: string, password: string) {
+  const id = login.trim().toLowerCase();
+  const email = id;
+  // Email, or a staff username (no "@").
+  const user = id.includes("@") ? await db.user.findUnique({ where: { email: id } }) : await db.user.findUnique({ where: { username: id } });
   if (!user) {
     dummyHash ??= hashPassword(randomBytes(12).toString("hex"));
     await verifyPassword(password, await dummyHash); // same timing as a real check
@@ -141,9 +144,12 @@ export async function requireMember() {
   return user as SessionUser & { membership: NonNullable<SessionUser["membership"]> };
 }
 
+/**
+ * Admin pages. Anyone who isn't a signed-in admin gets the ordinary 404 page, so members (and
+ * visitors) can't tell the admin area exists.
+ */
 export async function requireAdmin() {
   const user = await currentUser();
-  if (!user) redirect("/login");
-  if (user.role !== "ADMIN" || user.suspended) redirect("/");
+  if (!user || user.role !== "ADMIN" || user.suspended) notFound();
   return user;
 }

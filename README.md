@@ -6,7 +6,19 @@ runner fee. Every user is a *Member*. Any member can post trips, join trips, pos
 and fulfill requests.
 
 This is a phone app, built as an installable web app (PWA). Open it in a phone browser and
-use **Add to Home Screen**, and it runs full-screen like a native app.
+use **Add to Home Screen**, and it runs full-screen like a native app. On a computer the same
+site shows a left sidebar and wider pages.
+
+**Live:** Vercel + Neon PostgreSQL. Deploying, database changes and backups: **docs/OPERATIONS.md**.
+
+### Accounts and money, in short
+* **Browser** (email verified) can look around. **Verified Member** (plus a connected payment
+  account) can order, run trips and earn. Card and bank details stay with Stripe.
+* Customers **pay when they order**; runners only see paid requests.
+* Runners' earnings are available **24 hours** after delivery. Cash out free every **Friday**, or
+  instantly for **1% (min $0.50)**.
+* Argon2id passwords, email codes, lockout after 5 wrong passwords, block/report, fraud flags,
+  admin review queue, audit log. Details: DECISIONS.md 71–95.
 
 ## See it running
 
@@ -34,6 +46,7 @@ demo data and opens the phone QR page. Nothing else is needed.
 | `ava@olivet.edu` | requester, has history |
 | `jordan@olivet.edu` | runner, Target trip leaving soon |
 | `sam@olivet.edu`, `riley@olivet.edu` | more members |
+| `casey@gmail.com` | Browser account (no payment account yet) |
 | `admin@piggyback.test` | admin dashboard at `/admin` |
 
 ### 2-minute demo script
@@ -80,12 +93,13 @@ Everything works offline in **test mode**. Add keys to `.env` to go live:
 | | |
 |---|---|
 | `npm run dev` | dev server on port 3400 (LAN-visible) |
-| `npm test` | unit + full-flow integration tests (separate `prisma/test.db`) |
+| `npm test` | unit + full-flow integration tests (wipes `TEST_DATABASE_URL`, a separate Postgres DB) |
 | `npm run build` | production build |
-| `npm run db:setup` | recreate the **local** SQLite demo DB and seed it |
+| `npm run db:setup` | create the tables in your **local** Postgres and load demo data. Never against Neon. |
 
 ## Where things are
 
+* `docs/OPERATIONS.md`: local setup, Vercel settings, Neon schema changes, cron, backups
 * `docs/ARCHITECTURE.md`: domain model, state machines, money flow, cards, AI, QR, deployment
 * `DECISIONS.md`: every product and engineering decision made while building
 * `src/lib/pricing.ts`: fees and spending-cap policy (pure, tested)
