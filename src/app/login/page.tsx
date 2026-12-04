@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { headers } from "next/headers";
+import { canOfferPhoneHandoff } from "@/lib/lan";
 import { ActionForm, Submit } from "@/components/ActionForm";
 import { loginAction } from "@/lib/actions/account";
 
@@ -25,9 +27,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <p className="muted" style={{ textAlign: "center", marginTop: 8 }}>
           New here? <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} style={{ color: "var(--brand)", fontWeight: 600 }}>Create an account</Link>
         </p>
-        <p className="muted" style={{ textAlign: "center", marginTop: 8 }}>
-          <Link href="/phone" style={{ color: "var(--brand)" }}>📱 Open on your phone</Link>
-        </p>
+        {canOfferPhoneHandoff((await headers()).get("user-agent")) && (
+          <p className="muted" style={{ textAlign: "center", marginTop: 8 }}>
+            <Link href="/phone" style={{ color: "var(--brand)" }}>📱 Open on your phone</Link>
+          </p>
+        )}
         <p className="legal-footer"><Link href="/legal/terms">Terms</Link> · <Link href="/legal/privacy">Privacy</Link> · <Link href="/legal">All policies</Link></p>
       </div>
     </div>

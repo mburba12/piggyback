@@ -19,3 +19,15 @@ export function lanAddresses(): string[] {
   }
   return found.sort((x, y) => y.score - x.score).map((f) => f.ip);
 }
+
+const PHONE_UA = /Mobi|Android|iPhone|iPod|iPad/i;
+
+/**
+ * Whether to offer "Open on your phone" (the /phone QR page). It only works on a
+ * computer running Piggyback locally, so hide it on the deployed site and when
+ * the visitor is already on a phone.
+ */
+export function canOfferPhoneHandoff(userAgent: string | null): boolean {
+  if (process.env.VERCEL) return false;
+  return !PHONE_UA.test(userAgent ?? "");
+}

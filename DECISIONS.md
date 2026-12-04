@@ -409,3 +409,6 @@ change.
 - Start trip issues the Trip Card before changing anything, so a Stripe error can't leave a trip half-started.
 - Payment plan audit: Stripe payments carry tier, driver fee, platform fee and price limit in metadata. The admin dashboard shows revenue by tier. Stale driver-pay text was fixed, and Costco was removed from the store list.
 - College email domains were checked against mail servers: 2,128 correct, 75 corrected from website hosts, 31 mapped to district domains, Bacone left blank. Neon update: prisma/sql/2026-12-04-college-email-domains.sql. Re-check any time with `npm run check-college-domains`.
+
+## 127. "Open on your phone" only on a local computer
+- The /phone QR handoff only works when Piggyback runs on a computer on the same Wi-Fi. It is hidden on the deployed site (VERCEL set) and for visitors already on a phone; /phone redirects to /login there. It also kept the demo password off the live site.
