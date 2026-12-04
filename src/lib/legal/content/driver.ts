@@ -73,6 +73,6 @@ We may limit or remove your ability to drive, or hold payouts, if you breach thi
 
 ## 10. Changes and contact
 
-We may update this Agreement as described in the Terms; we'll give at least 14 days' notice of material changes, and you can stop driving if you don't agree. Questions: ${C.email}, ${C.legalName}, ${C.address}.
+We may update this Agreement as described in the Terms; we'll give at least 14 days' notice of material changes, and you can stop driving if you don't agree. Questions: ${C.email}.
 `,
 };

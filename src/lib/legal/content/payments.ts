@@ -65,6 +65,6 @@ If we charge you incorrectly, tell us within 60 days at ${C.email} and we'll cor
 
 ## 9. Contact
 
-${C.legalName} · ${C.address} · ${C.email}
+Email ${C.email}.
 `,
 };

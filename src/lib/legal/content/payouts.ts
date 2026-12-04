@@ -54,6 +54,6 @@ Because Stripe, not Piggyback, holds the funds, your earned and available balanc
 Piggyback keeps a record of every earning, payout, fee, and adjustment, reconciles it against Stripe's records, and reviews it monthly. Stripe issues Form 1099-K as required by law. You're responsible for your own taxes (see the [Driver Agreement](/legal/driver)).
 
 ## 11. Questions
-${C.email} · ${C.legalName} · ${C.address}
+Email ${C.email}.
 `,
 };

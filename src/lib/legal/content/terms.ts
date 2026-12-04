@@ -7,7 +7,7 @@ export const terms = {
   body: `
 **Effective date: ${EFFECTIVE_DATE}**
 
-These Terms of Service ("Terms") are a binding agreement between you and ${C.legalName}, a ${C.state} limited liability company ("Piggyback," "we," "us," or "our"), with a mailing address at ${C.address}. They govern your use of the Piggyback website at ${C.website}, our web and mobile apps, and related services (together, the "Service").
+These Terms of Service ("Terms") are a binding agreement between you and ${C.legalName}, a ${C.state} limited liability company ("Piggyback," "we," "us," or "our"). They govern your use of the Piggyback website at ${C.website}, our web and mobile apps, and related services (together, the "Service").
 
 **Please read Section 17 carefully. It requires most disputes to be resolved by individual binding arbitration, and it waives your right to a jury trial and to take part in a class action.**
 
@@ -138,8 +138,8 @@ These Terms, together with the policies they reference, are the entire agreement
 
 ## 21. Contact
 
-${C.legalName}
-${C.address}
-${C.email}
+Contact us at ${C.email}. Email is how we handle all support, disputes, arbitration opt-outs, and other notices under these Terms.
+
+Formal legal process only (such as service of a subpoena or complaint) may be delivered to our registered agent, as listed in the public records of the ${C.state} Department of Licensing and Regulatory Affairs.
 `,
 };

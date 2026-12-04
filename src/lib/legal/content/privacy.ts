@@ -88,8 +88,6 @@ We'll post any changes here and update the effective date. If changes are materi
 
 ## 10. Contact
 
-${C.legalName}
-${C.address}
-${C.email}
+Email ${C.email}. This is the fastest way to reach us for any privacy question or request.
 `,
 };
