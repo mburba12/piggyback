@@ -21,7 +21,7 @@ export default function LegalIndex() {
           ))}
         </div>
         <p className="muted" style={{ fontSize: 13, marginTop: 24 }}>
-          Questions: <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a> · {COMPANY.address}
+          Questions: <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>
         </p>
       </div>
     </div>

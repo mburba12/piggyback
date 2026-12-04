@@ -7,7 +7,7 @@ export const terms = {
   body: `
 **Effective date: ${EFFECTIVE_DATE}**
 
-These Terms of Service ("Terms") are a binding agreement between you and ${C.legalName}, a ${C.state} limited liability company ("Piggyback," "we," "us," or "our"), with a mailing address at ${C.address}. They govern your use of the Piggyback website at ${C.website}, our web and mobile apps, and related services (together, the "Service").
+These Terms of Service ("Terms") are a binding agreement between you and ${C.legalName}, a ${C.state} limited liability company ("Piggyback," "we," "us," or "our"). They govern your use of the Piggyback website at ${C.website}, our web and mobile apps, and related services (together, the "Service").
 
 **Please read Section 17 carefully. It requires most disputes to be resolved by individual binding arbitration, and it waives your right to a jury trial and to take part in a class action.**
 
@@ -21,7 +21,7 @@ Piggyback is a technology platform that connects members of the same community (
 
 ## 2. Eligibility
 
-- You must be at least **18 years old** to create an account or use the Service, whether as a Buyer or a Driver. Drivers must also give their date of birth, and Stripe may verify their identity and age.
+- You must be at least **18 years old** to create an account or use the Service, whether as a Buyer or a Driver. **Anyone under 18 is prohibited from using the Service.** You must give your real date of birth at sign-up. Stripe verifies identity and age when you set up payments or payouts, and we may ask for more proof of age at any time and close accounts that can't provide it. Giving a false date of birth is a material breach of these Terms.
 - The Service is not directed to children, and we don't knowingly collect information from anyone under 18.
 - You must be able to form a binding contract, live in the United States, and not be barred from using the Service under applicable law.
 - You may not use the Service if we have previously suspended or removed your account.
@@ -52,7 +52,7 @@ Our pricing has no markups on items. Buyers reimburse the exact store receipt pl
 - **Fast food and drive-thru:** $8.00 flat per order ($5.00 to the Driver, $3.00 to Piggyback).
 - **Grocery and big-box stores:** a $5.50 Driver fee, plus a platform fee of $2.50 plus 5% of the order subtotal (the receipt amount plus the Driver fee).
 
-Payments are processed by Stripe. Full details, including authorization holds, receipts, payouts, taxes, and chargebacks, are in the [Payments & Fees Terms](/legal/payments). We may change our fees with notice as described in Section 19; changes don't apply to orders already placed.
+Payments are processed by Stripe. **Piggyback never holds, controls, or takes possession of members' funds:** Stripe processes every charge, holds funds until the handoff, splits each payment, and pays Drivers directly. Full details, including authorization holds, receipts, payouts, taxes, and chargebacks, are in the [Payments & Fees Terms](/legal/payments). We may change our fees with notice as described in Section 19; changes don't apply to orders already placed.
 
 ## 7. Cancellations and refunds
 
@@ -116,6 +116,8 @@ To the extent allowed by law, any claim arising out of or related to these Terms
 
 **Exceptions.** Either party may bring an individual claim in small-claims court, and either party may seek a court order to stop infringement or misuse of intellectual property.
 
+**Jury trial waiver.** YOU AND PIGGYBACK EACH WAIVE ANY RIGHT TO A JURY TRIAL for any dispute arising out of or relating to these Terms or the Service, including any claim that proceeds in court.
+
 **Class action waiver.** Disputes will be resolved only on an individual basis. You and Piggyback waive any right to bring or take part in a class, collective, or representative action, and the arbitrator may not consolidate claims.
 
 **Opt-out.** You can opt out of this arbitration agreement by emailing ${C.email} within 30 days after you first accept these Terms, with your name, username, and a clear statement that you opt out.
@@ -124,7 +126,7 @@ If the class action waiver is found unenforceable for a claim, that claim will p
 
 ## 18. Governing law and venue
 
-These Terms are governed by the laws of the State of ${C.state} and applicable federal law, without regard to conflict-of-law rules. For any claim not subject to arbitration, you and Piggyback agree to the exclusive jurisdiction of the state and federal courts located in ${C.state}, except that you may bring a small-claims action where you live.
+These Terms are governed by the laws of the State of ${C.state} and applicable federal law, without regard to conflict-of-law rules. For any claim not subject to arbitration, you and Piggyback agree to the exclusive jurisdiction and venue of the state courts located in ${C.county} and the federal courts for the Eastern District of Michigan, and waive any objection based on inconvenient forum, except that you may bring a small-claims action where you live.
 
 ## 19. Changes to these Terms
 
@@ -136,8 +138,8 @@ These Terms, together with the policies they reference, are the entire agreement
 
 ## 21. Contact
 
-${C.legalName}
-${C.address}
-${C.email}
+Contact us at ${C.email}. Email is how we handle all support, disputes, arbitration opt-outs, and other notices under these Terms.
+
+Formal legal process only (such as service of a subpoena or complaint) may be delivered to our registered agent, as listed in the public records of the ${C.state} Department of Licensing and Regulatory Affairs.
 `,
 };

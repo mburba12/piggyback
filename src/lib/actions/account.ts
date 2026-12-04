@@ -57,6 +57,10 @@ export async function signupAction(_: FormState, fd: FormData): Promise<FormStat
     })
     .safeParse({ name: str(fd, "name"), username: str(fd, "username"), email: str(fd, "email"), password: String(fd.get("password") ?? ""), subgroupId: str(fd, "subgroupId") });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const rawBirth = str(fd, "birthDate");
+  const birth = /^\d{4}-\d{2}-\d{2}$/.test(rawBirth) ? new Date(`${rawBirth}T00:00:00Z`) : null;
+  if (!birth || Number.isNaN(birth.getTime()) || birth > new Date() || birth.getUTCFullYear() < 1900) return { error: "Enter your date of birth" };
+  if (ageOn(birth) < DRIVER_MIN_AGE) return { error: "You must be 18 or older to use Piggyback." };
   if (fd.get("agree") !== "on") return { error: "Confirm you're 18 or older and agree to the Terms and Privacy Policy" };
   const pwProblem = passwordProblem(parsed.data.password);
   if (pwProblem) return { error: pwProblem };
@@ -74,6 +78,7 @@ export async function signupAction(_: FormState, fd: FormData): Promise<FormStat
       email: parsed.data.email,
       passwordHash: await hashPassword(parsed.data.password),
       passwordChangedAt: new Date(),
+      birthDate: birth,
       signupIp: meta.ip,
       deviceId: device,
       membership: { create: { communityId: subgroup.communityId, subgroupId: subgroup.id } },
@@ -308,6 +313,7 @@ export async function cashOutAction(_: FormState, fd: FormData): Promise<FormSta
   const user = await requireMember();
   const cents = Math.round(Number(str(fd, "amount")) * 100);
   if (!(cents > 0)) return { error: "Enter an amount" };
+  if (fd.get("feeOk") !== "on") return { error: "Confirm the instant cash-out fee" };
   try {
     const p = await instantCashOut(user.id, cents, str(fd, "requestKey") || crypto.randomUUID());
     revalidatePath("/wallet");

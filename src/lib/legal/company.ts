@@ -3,7 +3,8 @@ export const COMPANY = {
   legalName: "PIGGYBACK DELIVERY LLC",
   shortName: "Piggyback",
   state: "Michigan",
-  address: "1 University Avenue, Bourbonnais, IL 60914",
+  address: "2422 Shade Grove Drive, Flushing, MI 48433",
+  county: "Genesee County, Michigan",
   email: "admin@piggybackdeliveryapp.com",
   website: "www.piggybackdeliveryapp.com",
 } as const;

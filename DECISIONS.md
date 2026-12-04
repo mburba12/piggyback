@@ -394,3 +394,12 @@ change.
 - The balance/earnings screen is now "Piggybank": career earnings, this year, and any previous year (earnings minus dispute reversals, by UTC calendar year).
 - Light / Dark / Auto display switch in Settings, saved on the device (localStorage) and applied before paint.
 - Needs a lawyer's review before relying on it. The DMCA agent must be registered with the US Copyright Office.
+
+## 125. Legal follow-ups after founder answers
+- Official address is 2422 Shade Grove Drive, Flushing, MI 48433 (Genesee County); venue is Genesee County / E.D. Mich. No foreign registrations for now.
+- Piggyback never holds user funds: Stripe Connect processes, holds, allocates and pays out. Stated in Terms, Payments, and the new Driver Earnings & Payouts Policy (the Runner Funds Policy, /legal/payouts).
+- Piggyback provides, requires and verifies no driver insurance of any kind.
+- Drivers get Form 1099-K from Stripe.
+- Everyone gives a date of birth at sign-up; under 18 is refused (stored in User.birthDate, so drivers aren't asked again).
+- Instant cash-out needs an explicit fee checkbox (1%, min $0.50, deducted, non-refundable; weekly is free).
+- Terms add a jury-trial waiver and Genesee County venue; Privacy adds a request process (access, correct, delete, port, opt out; 45 days).
