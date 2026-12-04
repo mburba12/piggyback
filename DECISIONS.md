@@ -306,6 +306,15 @@ change.
      SetupIntents/Payment Element, Connect Express (runner KYC + payouts), Issuing (virtual
      cards), Radar. Webhook events listed there and in docs/OPERATIONS.md.
 
+113. **College starting communities** (`npm run import-colleges`, data in `data/colleges.json`):
+     2,312 schools from the federal IPEDS 2024 files: NCAA members 1,094, NAIA 234, community
+     colleges 990 (some are in two groups). Community college = public 2-year, or public school
+     whose Carnegie class is associate's-level. 50 states + DC only; closed schools and two
+     online-only campuses left out. Each is a `UNIVERSITY` community with its ZIP and "City, ST";
+     the `.edu` email domain is stored only when no other school on the list shares it. Re-running
+     never changes or duplicates an existing community. NJCAA-only private junior colleges are not
+     included (not asked for).
+
 ## Not done / needs you
 
 * **Run `prisma/sql/2026-12-03-holds-gps-receipts-admin.sql`, then
@@ -320,7 +329,7 @@ change.
   can't finish unless `DEMO_MODE=true`.
 * **Vercel settings:** `CRON_SECRET`, `PUBLIC_URL`, `SESSION_SECRET`, `QR_SECRET`; Neon history
   retention 30+ days.
-* **NCAA / NAIA school list import**, and typo-tolerant ("fuzzy") search with `pg_trgm`.
+* Typo-tolerant ("fuzzy") search with `pg_trgm`.
 * **The Windows demo installer still bundles SQLite**, so it doesn't build since the move to
   Postgres. Either bundle a portable Postgres or drop the installer.
 * **Anthropic API key**: without it, screenshot analysis is the offline heuristic.
