@@ -30,7 +30,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
     return shell(
       <>
         <div className="alert error">This invite link is no longer valid. Ask whoever sent it for a new one.</div>
-        <Link href="/" className="btn secondary">Open Piggyback</Link>
+        <Link href="/home" className="btn secondary">Open Piggyback</Link>
       </>,
     );
   }
@@ -71,7 +71,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
         </div>
         <div className="stack">
           <Link href={`/onboarding?next=${encodeURIComponent(next)}`} className="btn secondary">Switch my community to {group.community.name}</Link>
-          <Link href="/" className="btn ghost">Not now</Link>
+          <Link href="/home" className="btn ghost">Not now</Link>
         </div>
       </>,
     );
@@ -83,7 +83,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
       <ActionForm action={joinByInviteAction} hidden={{ code }}>
         <Submit pendingText="Joining…">Join {group.name}</Submit>
       </ActionForm>
-      <Link href="/" className="btn ghost" style={{ marginTop: 8 }}>Not now</Link>
+      <Link href="/home" className="btn ghost" style={{ marginTop: 8 }}>Not now</Link>
     </>,
   );
 }

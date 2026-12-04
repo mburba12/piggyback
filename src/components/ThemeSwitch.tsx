@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 type Theme = "system" | "light" | "dark";
 const KEY = "pb-theme";
+export const THEME_KEY = KEY;
 
 /** Runs before paint (inlined in the root layout) so a saved theme never flashes. */
 export const THEME_BOOT = `try{var t=localStorage.getItem("${KEY}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;

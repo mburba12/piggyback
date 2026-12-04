@@ -60,7 +60,7 @@ export default async function ActivityPage() {
       ))}
 
       <h2>Your requests</h2>
-      {activeOrders.length === 0 && <p className="muted">Nothing in progress. <Link href="/" style={{ color: "var(--brand)" }}>Find a trip</Link>.</p>}
+      {activeOrders.length === 0 && <p className="muted">Nothing in progress. <Link href="/home" style={{ color: "var(--brand)" }}>Find a trip</Link>.</p>}
       {activeOrders.map((o) => (
         <Link key={o.id} href={`/orders/${o.id}`} className="card tap dest" style={{ display: "flex" }}>
           <DestLogo name={(o.trip?.destination ?? o.openRequest?.destination ?? "")} />

@@ -20,7 +20,7 @@ export default async function MemberProfile({ params }: { params: Promise<{ id: 
   const isMe = id === me.id;
   return (
     <div className="screen">
-      <Link href="/" className="back">‹ Back</Link>
+      <Link href="/home" className="back">‹ Back</Link>
       <ProfileView userId={id} />
       {!isMe && (
         <div className="stack" style={{ marginTop: 12 }}>

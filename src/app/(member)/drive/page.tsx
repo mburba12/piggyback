@@ -14,7 +14,7 @@ export default async function DrivePage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="screen">
-      <Link href="/" className="back">‹ Feed</Link>
+      <Link href="/home" className="back">‹ Feed</Link>
       <h1>Become a driver</h1>
       <p className="muted">Drivers post runs and pick up requests for neighbors, and earn the full driver fee: $5.50 per store order and $5.00 per fast-food order.</p>
 

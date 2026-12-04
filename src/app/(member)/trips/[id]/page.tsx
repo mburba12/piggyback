@@ -43,7 +43,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="screen">
-      <Link href="/" className="back">‹ Trips</Link>
+      <Link href="/home" className="back">‹ Trips</Link>
       <div className="dest" style={{ marginBottom: 12 }}>
         <DestLogo name={trip.destination} />
         <div>
