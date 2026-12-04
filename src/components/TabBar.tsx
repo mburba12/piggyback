@@ -39,7 +39,7 @@ export function TabBar({ unread, name, community, isAdmin }: { unread: number; n
       <nav>
         <Link href="/" className={is("/") ? "active" : ""}>
           <Icon d={ICON.trips} />
-          Trips
+          Feed
         </Link>
         <Link href="/requests" className={is("/requests") ? "active" : ""}>
           <Icon d={ICON.requests} />
