@@ -29,7 +29,7 @@ export default async function MyProfile() {
       <div className="stack" style={{ marginTop: 16 }}>
         <Link href="/groups" className="btn secondary">👥 My groups</Link>
         <Link href="/settings" className="btn secondary">⚙️ Settings & security</Link>
-        <Link href="/onboarding" className="btn secondary">Change school or residence hall</Link>
+        <Link href="/onboarding" className="btn secondary">Change community or group</Link>
         {me.role === "ADMIN" && <Link href="/admin" className="btn secondary">Admin dashboard</Link>}
         <form action={logoutAction}><button className="btn ghost">Sign out</button></form>
       </div>

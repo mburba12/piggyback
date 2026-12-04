@@ -51,14 +51,14 @@ export async function signupAction(_: FormState, fd: FormData): Promise<FormStat
       username: z.string().trim().toLowerCase().regex(/^[a-z0-9._]{3,20}$/, "Username: 3–20 letters, numbers, dots, or underscores"),
       email: z.string().email("Enter a valid email").max(200).transform((s) => s.toLowerCase()),
       password: z.string(),
-      subgroupId: z.string().min(1, "Pick your school and residence hall"),
+      subgroupId: z.string().min(1, "Pick your community"),
     })
     .safeParse({ name: str(fd, "name"), username: str(fd, "username"), email: str(fd, "email"), password: String(fd.get("password") ?? ""), subgroupId: str(fd, "subgroupId") });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const pwProblem = passwordProblem(parsed.data.password);
   if (pwProblem) return { error: pwProblem };
   const subgroup = await db.subgroup.findUnique({ where: { id: parsed.data.subgroupId }, include: { community: true } });
-  if (!subgroup || !subgroup.community.active) return { error: "Pick your school and residence hall" };
+  if (!subgroup || !subgroup.community.active) return { error: "Pick your community" };
   if (await db.user.findUnique({ where: { email: parsed.data.email } })) return { error: "An account with that email exists — sign in instead" };
   if (await db.user.findUnique({ where: { username: parsed.data.username } })) return { error: "That username is taken. Try another." };
 
