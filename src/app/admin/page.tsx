@@ -83,6 +83,19 @@ export default async function AdminOverview() {
     db.user.count({ where: { suspended: true } }),
     db.virtualCard.count({ where: { status: "ACTIVE" } }),
   ]);
+  // Revenue by pricing tier (decision 121), completed orders.
+  const tierRows = await db.order.groupBy({
+    by: ["kind"],
+    where: { status: "COMPLETED" },
+    _count: { _all: true },
+    _sum: { runnerFeeCents: true, platformFeeCents: true, actualSpendCents: true },
+  });
+  const tiers = ["RESTAURANT", "STORE"].map((k) => {
+    const r = tierRows.find((t) => t.kind === k);
+    const n = r?._count._all ?? 0;
+    const platform = r?._sum.platformFeeCents ?? 0;
+    return { k, n, driver: r?._sum.runnerFeeCents ?? 0, platform, receipts: r?._sum.actualSpendCents ?? 0, avgPlatform: n ? Math.round(platform / n) : 0 };
+  });
   // Only communities with members (there are 40k+ ZIP areas).
   const byCommunity = await db.community.findMany({
     where: { memberships: { some: {} } },
@@ -139,6 +152,23 @@ export default async function AdminOverview() {
         {kpi(openReports, "Open reports", "/admin/reports")}
         {kpi(suspended, "Suspended users", "/admin/users?filter=suspended")}
       </div>
+      <h2>Revenue by tier</h2>
+      <p className="muted" style={{ marginTop: 0 }}>Completed orders. Fast food: $8 flat ($5 driver, $3 Piggyback). Store: receipt + $5.50 driver fee + $2.50 + 5% of (receipt + $5.50).</p>
+      <table className="data" style={{ marginBottom: 20 }}>
+        <thead><tr><th>Tier</th><th>Orders</th><th>Receipts reimbursed</th><th>Driver fees</th><th>Piggyback fees</th><th>Avg Piggyback fee</th></tr></thead>
+        <tbody>
+          {tiers.map((t) => (
+            <tr key={t.k}>
+              <td>{t.k === "STORE" ? "Grocery / big-box" : "Fast food / drive-thru"}</td>
+              <td>{t.n}</td>
+              <td>{t.k === "STORE" ? formatCents(t.receipts) : "— (prepaid)"}</td>
+              <td>{formatCents(t.driver)}</td>
+              <td>{formatCents(t.platform)}</td>
+              <td>{formatCents(t.avgPlatform)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <h2>Communities</h2>
       <table className="data">
         <thead><tr><th>Community</th><th>Members</th><th>Trips</th><th>Requests</th></tr></thead>

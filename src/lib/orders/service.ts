@@ -12,6 +12,7 @@
  *    paid out free on Friday or instantly for 1%). See ../wallet.ts.
  *  - Every charge/refund carries an idempotency key; every movement is a LedgerEntry.
  */
+import { storeRunsOpen, STORE_RUNS_CLOSED_MESSAGE } from "../cards/readiness";
 import { itemCountProblem, restrictedItemProblem, storeProblem, RESTRICTED_MESSAGE } from "@/lib/rules";
 import { db } from "../db";
 import { notify } from "../notify";
@@ -269,8 +270,16 @@ export async function payOrder(userId: string, orderId: string): Promise<{ statu
     paymentMethodId: user.paymentMethodId!,
     methodType: user.paymentMethodType === "BANK" ? "BANK" : "CARD",
     amountCents: order.authorizedTotalCents,
-    description: `Piggyback — ${order.productName ?? order.trip?.destination ?? order.openRequest?.destination ?? "order"}`,
+    description: `Piggyback ${order.kind === "STORE" ? "store run" : "food run"} — ${order.productName ?? order.trip?.destination ?? order.openRequest?.destination ?? "order"}`,
     orderId,
+    // Fee breakdown on the Stripe payment, for reconciliation in the Stripe Dashboard.
+    metadata: {
+      tier: order.kind === "STORE" ? "store" : "food",
+      driverFeeCents: String(order.runnerFeeCents),
+      platformFeeCents: String(order.platformFeeCents),
+      priceLimitCents: String(order.spendingCapCents ?? 0),
+      pricing: "decision-121",
+    },
     email: user.email,
     idempotencyKey: `pay-${orderId}-${attempt}`,
   });
@@ -334,8 +343,8 @@ const SHOPPING_OPEN = ["SHOPPING", "FOUND", "ALT_PROPOSED", "ALT_APPROVED"];
  * One virtual card per store trip, issued when the runner leaves. Limit = the sum of the paid
  * orders' price limits, so one tap at the register covers everyone.
  */
-async function issueTripCard(tripId: string) {
-  const trip = await db.trip.findUniqueOrThrow({ where: { id: tripId }, include: { runner: true, card: true, orders: { where: { kind: "STORE", status: "SHOPPING" } } } });
+async function issueTripCard(tripId: string, statuses: string[] = ["SHOPPING"]) {
+  const trip = await db.trip.findUniqueOrThrow({ where: { id: tripId }, include: { runner: true, card: true, orders: { where: { kind: "STORE", status: { in: statuses as never } } } } });
   if (trip.card || trip.kind !== "STORE" || !trip.orders.length) return;
   const limitCents = trip.orders.reduce((s, o) => s + o.spendingCapCents, 0);
   const expiresAt = new Date(Math.max(Date.now(), trip.departureAt.getTime()) + CARD_TTL_HOURS_AFTER_DEPARTURE * 3600_000);
@@ -413,6 +422,16 @@ export async function startTrip(userId: string, tripId: string) {
   const trip = await db.trip.findUnique({ where: { id: tripId }, include: { orders: true } });
   if (!trip || trip.runnerId !== userId) throw new OrderError("Only the runner can start the trip");
   if (!["OPEN", "FULL"].includes(trip.status)) throw new OrderError("This trip already started");
+  // Issue the Trip Card FIRST: if Stripe refuses, nothing has changed and the runner can retry.
+  if (trip.kind === "STORE" && trip.orders.some((o) => o.status === "PAID")) {
+    if (!(await storeRunsOpen())) throw new OrderError(STORE_RUNS_CLOSED_MESSAGE);
+    try {
+      await issueTripCard(tripId, ["PAID"]);
+    } catch (err) {
+      console.error("[trip] card issue failed", err);
+      throw new OrderError("We couldn't create the trip card. Nothing was changed; try Start trip again in a minute.");
+    }
+  }
   await db.trip.update({ where: { id: tripId }, data: { status: "IN_PROGRESS" } });
   for (const o of trip.orders.filter((o) => o.status === "PAID")) {
     const next = o.kind === "STORE" ? "SHOPPING" : "PAID";
@@ -420,7 +439,6 @@ export async function startTrip(userId: string, tripId: string) {
     await event(o.id, userId, "TRIP_STARTED");
     await notify(o.requesterId, "Your runner is on the way", `The ${trip.destination} trip just left`, `/orders/${o.id}`);
   }
-  await issueTripCard(tripId);
   // Unpaid joins are dropped once the trip leaves (nothing was charged).
   for (const o of trip.orders.filter((o) => o.status === "AWAITING_PAYMENT")) {
     await closeOrder(await loadOrder(o.id), "CANCELLED", null, "Trip left before payment");

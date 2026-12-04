@@ -4,7 +4,6 @@ export type TripKind = "STORE" | "RESTAURANT";
 export const STORES: Record<string, { categories: string[] }> = {
   Walmart: { categories: ["grocery_stores_supermarkets", "discount_stores", "department_stores"] },
   Target: { categories: ["discount_stores", "department_stores", "grocery_stores_supermarkets"] },
-  Costco: { categories: ["wholesale_clubs"] },
   Walgreens: { categories: ["drug_stores_and_pharmacies"] },
   CVS: { categories: ["drug_stores_and_pharmacies"] },
   Aldi: { categories: ["grocery_stores_supermarkets"] },

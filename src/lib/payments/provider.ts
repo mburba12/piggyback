@@ -32,7 +32,7 @@ export interface PaymentProvider {
   createSetup(customerId: string): Promise<{ clientSecret: string } | null>;
   /** Read the payment method saved by a finished SetupIntent. */
   finishSetup(setupIntentId: string, customerId: string): Promise<SavedMethod>;
-  charge(p: { customerId: string; paymentMethodId: string; methodType: "CARD" | "BANK"; amountCents: number; description: string; orderId: string; email: string; idempotencyKey: string }): Promise<ChargeResult>;
+  charge(p: { customerId: string; paymentMethodId: string; methodType: "CARD" | "BANK"; amountCents: number; description: string; orderId: string; email: string; idempotencyKey: string; metadata?: Record<string, string> }): Promise<ChargeResult>;
   chargeStatus(ref: string): Promise<ChargeResult>;
   refund(ref: string, amountCents: number, idempotencyKey: string): Promise<string>;
   /** Authorization hold: take `amountCents` (≤ the hold) and release the rest. 0 = void the hold. */
@@ -116,7 +116,7 @@ class StripePaymentProvider implements PaymentProvider {
     await this.stripe.customers.update(customerId, { invoice_settings: { default_payment_method: si.payment_method.id } });
     return labelFor(si.payment_method);
   }
-  async charge(p: { customerId: string; paymentMethodId: string; methodType: "CARD" | "BANK"; amountCents: number; description: string; orderId: string; email: string; idempotencyKey: string }) {
+  async charge(p: { customerId: string; paymentMethodId: string; methodType: "CARD" | "BANK"; amountCents: number; description: string; orderId: string; email: string; idempotencyKey: string; metadata?: Record<string, string> }) {
     try {
       const pi = await this.stripe.paymentIntents.create(
         {
@@ -132,7 +132,7 @@ class StripePaymentProvider implements PaymentProvider {
           ...(p.methodType === "BANK" ? { off_session: true } : { use_stripe_sdk: true }),
           description: p.description,
           receipt_email: p.email,
-          metadata: { orderId: p.orderId },
+          metadata: { orderId: p.orderId, ...(p.metadata ?? {}) },
         },
         { idempotencyKey: p.idempotencyKey },
       );
