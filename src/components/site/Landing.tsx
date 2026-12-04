@@ -27,7 +27,14 @@ const trust = [
   ["Your people only", "You see trips from your own community, or a private group of friends, coworkers or neighbors."],
 ];
 
-const banned = ["Alcohol", "Tobacco & vapes", "Cannabis & THC", "Weapons", "Lottery tickets", "Fireworks", "Prescription meds"];
+/** Runner fees per order: $5 for food pickups, $5.50 for store orders (DECISIONS #121). Amounts in cents. */
+const stacks = [
+  { title: "One trip for tacos", orders: 3, fee: 500 },
+  { title: "One grocery run", orders: 4, fee: 550 },
+];
+const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+
+const banned =["Alcohol", "Tobacco & vapes", "Cannabis & THC", "Weapons", "Lottery tickets", "Fireworks", "Prescription meds"];
 
 const h2: React.CSSProperties = { fontSize: "clamp(32px,5.5vw,64px)", lineHeight: 0.95, letterSpacing: "-0.035em", margin: "0 0 28px", fontWeight: 800 };
 const card: React.CSSProperties = { background: "var(--card)", borderRadius: 28, padding: 26 };
@@ -126,13 +133,28 @@ export function Landing() {
         <div style={{ borderRadius: 36, background: "var(--ink)", color: "var(--bg)", padding: "48px 32px", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 32, alignItems: "center" }}>
           <div>
             <h2 style={{ ...h2, marginBottom: 16 }}>Going anyway? <span style={{ color: "var(--brand)" }}>Get paid for it.</span></h2>
-            <p style={{ fontSize: 18, opacity: 0.75, margin: 0, maxWidth: 460 }}>Post the trips you already take and carry a few orders along. You set when you leave and how many orders fit. Customers pay up front, so you never cover anyone&apos;s groceries.</p>
+            <p style={{ fontSize: 18, opacity: 0.75, margin: "0 0 14px", maxWidth: 460 }}>Carry several orders on one trip and get paid for each. You set when you leave and how many orders fit, from one coffee run to a car full of groceries.</p>
+            <p style={{ fontSize: 18, opacity: 0.75, margin: 0, maxWidth: 460 }}>Customers pay up front, so you never cover anyone&apos;s order.</p>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-            {[["$5", "per food pickup"], ["$5.50", "per store order"], ["Free", "weekly payout every Friday"], ["1%", "instant cash out (min $0.50)"]].map(([big, small]) => (
+            {[["×3", "orders on one trip, paid for each"], ["$5.50", "per store order"], ["Free", "weekly payout every Friday"], ["1%", "instant cash out (min $0.50)"]].map(([big, small]) => (
               <div key={small} style={{ borderRadius: 22, padding: 18, background: "rgba(127,127,127,.16)" }}>
                 <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-0.03em" }}>{big}</div>
                 <div style={{ opacity: 0.75, fontSize: 14 }}>{small}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 12 }}>
+            {stacks.map((s) => (
+              <div key={s.title} style={{ borderRadius: 22, padding: "18px 20px", border: "1px dashed rgba(127,127,127,.45)" }}>
+                <div style={{ fontWeight: 700, marginBottom: 8 }}>{s.title}</div>
+                {Array.from({ length: s.orders }, (_, i) => (
+                  <div key={i} style={{ display: "flex", justifyContent: "space-between", opacity: 0.75, fontSize: 15, padding: "2px 0" }}><span>Order {i + 1}</span><span>{money(s.fee)}</span></div>
+                ))}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", borderTop: "1px dashed rgba(127,127,127,.45)", marginTop: 8, paddingTop: 8 }}>
+                  <span style={{ fontWeight: 700 }}>You earn</span><span style={{ fontSize: 26, fontWeight: 800, color: "var(--brand)" }}>{money(s.fee * s.orders)}</span>
+                </div>
+                <div style={{ opacity: 0.6, fontSize: 13, marginTop: 4 }}>for a trip you were making anyway</div>
               </div>
             ))}
           </div>
