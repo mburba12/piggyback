@@ -42,7 +42,8 @@ export interface ImageInput {
   mediaType: "image/png" | "image/jpeg" | "image/webp" | "image/gif";
 }
 
-const MODEL = "claude-opus-5-5";
+/** Product and order screenshots: Sonnet 5.5 ($2 / $10 per million tokens), half the price of Opus 5.5. */
+const MODEL = "claude-sonnet-5-5";
 /** Cheapest vision model ($0.10 / $0.50 per million tokens): receipts and other plain reading jobs. */
 export const CHEAP_MODEL = "claude-haiku-5-5";
 
@@ -109,10 +110,10 @@ export async function callClaude(params: { image: ImageInput; prompt: string; sc
   const request = {
     model: params.cheap ? CHEAP_MODEL : MODEL,
     max_tokens: params.cheap ? 4000 : 16000,
-    // Server-side fallback exists for Opus only; Haiku calls go without it.
+    // Server-side fallback exists for Sonnet/Opus only; Haiku calls go without it.
     ...(params.cheap ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
     output_config: params.cheap ? { format: { type: "json_schema", schema: params.schema } } : { effort: "medium", format: { type: "json_schema", schema: params.schema } },
-    tools: params.webSearch ? [{ type: "web_search_20260209", name: "web_search", max_uses: 3 }] : undefined,
+    tools: params.webSearch ? [{ type: "web_search_20260209", name: "web_search", max_uses: 1 }] : undefined,
     messages: [
       {
         role: "user",
@@ -143,7 +144,7 @@ export async function analyzeProduct(input: { image: ImageInput | null; store: s
           `This is a screenshot of a product a member wants picked up at ${input.store}.`,
           input.productUrl ? `Product URL they supplied: ${input.productUrl}` : "",
           input.notes ? `Their notes: ${input.notes}` : "",
-          `Read the product name, size/count and the price shown. Then search for this product's current price at ${input.store} (and comparable retailers if needed) and give a realistic shelf price range for an in-store purchase there, before tax.`,
+          `Read the product name, size/count and the price shown. If the screenshot shows a price at ${input.store} or a similar store, base the range on that and do not search. Only if no price is visible, or it is clearly from a different kind of store, search once for this product's current price at ${input.store}. Give a realistic shelf price range for an in-store purchase there, before tax.`,
           "If the screenshot is not a product, set confidence to low and explain in reasoning.",
         ].filter(Boolean).join("\n"),
       });

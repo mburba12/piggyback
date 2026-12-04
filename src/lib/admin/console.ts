@@ -218,7 +218,7 @@ export async function runCommand(adminId: string, line: string): Promise<Out> {
         return ok([
           `Anthropic key     ${hasAnthropicCredentials() ? "set" : "not set (offline heuristics + manual receipt entry)"}`,
           `receipts          ${CHEAP_MODEL} vision, 1 call per receipt ≈ $0.0005`,
-          `product screens   claude-opus-5-5 + web search (price check) ≈ $0.02–0.05 per order`,
+          `product screens   claude-sonnet-5-5, web search only when no price shown ≈ $0.01–0.05 per order`,
           `item matching     on-server word matching, $0`,
           `maps / GPS        OpenStreetMap / CARTO tiles, $0 at current volume`,
         ].join("\n"));
