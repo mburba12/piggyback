@@ -112,7 +112,7 @@ export function PostForms({ initial, stores, restaurants, community, groups, ini
                 <option value="1">1 hour</option><option value="3">3 hours</option><option value="6">Tonight</option><option value="24">24 hours</option>
               </select>
             </label>
-            {kind === "STORE" && <label className="field"><span>Quantity</span><input type="number" name="itemCount" min={1} max={50} defaultValue={1} /></label>}
+            {kind === "STORE" && <><label className="field"><span>Quantity</span><input type="number" name="itemCount" min={1} max={5} defaultValue={1} /></label><p className="muted" style={{ fontSize: 12, marginTop: -4 }}>Up to 5 items. No membership stores (Costco, Sam&apos;s Club) and no restricted items: alcohol, tobacco or vapes, cannabis, weapons, lottery tickets.</p></>}
           </div>
           <label className="field"><span>Details (optional)</span><input name="note" placeholder="Size, brand, flavor…" /></label>
           <Audience community={community} groups={groups} initialGroup={initialGroup} />

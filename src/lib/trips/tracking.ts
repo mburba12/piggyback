@@ -4,6 +4,7 @@
  * GPS: the runner's open trip page sends a point about every 15 seconds while the trip is active.
  * Customers on that trip see the latest point and the trail on a map. Points are kept for disputes.
  */
+import { restrictedTerm } from "@/lib/rules";
 import { db } from "../db";
 import { notify } from "../notify";
 import { OrderError } from "../orders/service";
@@ -109,6 +110,8 @@ export async function submitReceipt(userId: string, tripId: string, input: { pho
       checks.push({ name: "time", ok, detail: `Printed ${purchasedAt.toISOString()}` });
     }
     const matched = lines.filter((l) => l.orderId).length;
+    const banned = lines.filter((l) => restrictedTerm(l.text));
+    checks.push({ name: "restricted", ok: banned.length === 0, detail: banned.length ? `Restricted item on receipt: ${banned.map((l) => l.text).join(", ").slice(0, 120)}` : "no restricted items" });
     checks.push({ name: "items", ok: orders.every((o) => lines.some((l) => l.orderId === o.id)), detail: `${matched} of ${lines.length} lines matched to orders` });
   }
   if (here && store) {

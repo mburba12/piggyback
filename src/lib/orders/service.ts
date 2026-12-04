@@ -12,6 +12,7 @@
  *    paid out free on Friday or instantly for 1%). See ../wallet.ts.
  *  - Every charge/refund carries an idempotency key; every movement is a LedgerEntry.
  */
+import { itemCountProblem, restrictedItemProblem, storeProblem, RESTRICTED_MESSAGE } from "@/lib/rules";
 import { db } from "../db";
 import { notify } from "../notify";
 import { payments, usesHold, type ChargeResult } from "../payments/provider";
@@ -98,12 +99,19 @@ async function assertCanOrder(userId: string) {
 
 // ───────────────────────── estimate (screenshot → quote) ─────────────────────────
 
-async function storeOrderData(p: { destination: string; screenshot: File | null; productUrl?: string; notes?: string; itemCount: number }) {
+async function storeOrderData(p: { destination: string; screenshot: File | null; productUrl?: string; notes?: string; itemCount: number; title?: string }) {
+  const countProblem = itemCountProblem(Math.floor(p.itemCount));
+  if (countProblem) throw new OrderError(countProblem);
+  const typed = restrictedItemProblem(p.title, p.notes, p.productUrl);
+  if (typed) throw new OrderError(typed);
   const upload = await saveUpload(p.screenshot);
   if (!upload) throw new OrderError("A product screenshot is required");
   const analysis = await analyzeProduct({ image: upload.image, store: p.destination, productUrl: p.productUrl, notes: p.notes });
   // itemCount = quantity of the screenshotted product; estimate and cap scale with it.
-  const qty = Math.max(1, Math.min(50, Math.floor(p.itemCount) || 1));
+  if (analysis.restricted) throw new OrderError(`${RESTRICTED_MESSAGE} This product looks like one.`);
+  const found = restrictedItemProblem(analysis.productName, analysis.brand);
+  if (found) throw new OrderError(found);
+  const qty = Math.floor(p.itemCount);
   const midpoint = Math.round((analysis.expectedLowCents + analysis.expectedHighCents) / 2);
   const merchandiseEstCents = Math.max(midpoint, analysis.screenshotPriceCents ?? 0) * qty;
   const cap = spendingCapCents(analysis.expectedHighCents * qty, (analysis.screenshotPriceCents ?? 0) * qty);
@@ -146,6 +154,8 @@ async function restaurantOrderData(p: { destination: string; screenshot: File | 
   } catch (e) {
     throw new OrderError((e as Error).message);
   }
+  const restricted = restrictedItemProblem(parsed.itemSummary);
+  if (restricted) throw new OrderError(restricted);
   const orderNumber = parsed.orderNumber ?? p.orderNumber;
   const pickupName = parsed.pickupName ?? p.pickupName;
   if (!orderNumber || !pickupName) throw new OrderError("We need the order number and pickup name — type them in if the screenshot doesn't show them");
@@ -204,10 +214,12 @@ export async function createRequest(p: {
   await assertCanOrder(p.userId);
   if (p.title.trim().length < 3) throw new OrderError("What do you need?");
   if (!p.destination.trim()) throw new OrderError("Where from?");
+  const storeIssue = storeProblem(p.destination);
+  if (storeIssue) throw new OrderError(storeIssue);
   const hours = Math.max(0.5, Math.min(48, p.withinHours || 3));
   const built = p.kind === "RESTAURANT"
     ? await restaurantOrderData({ destination: p.destination, screenshot: p.screenshot, orderNumber: p.orderNumber, pickupName: p.pickupName, largeMeal: p.largeMeal, prepaidConfirmed: p.prepaidConfirmed })
-    : await storeOrderData({ destination: p.destination, screenshot: p.screenshot, productUrl: p.productUrl, notes: p.note, itemCount: p.itemCount });
+    : await storeOrderData({ destination: p.destination, screenshot: p.screenshot, productUrl: p.productUrl, notes: p.note, itemCount: p.itemCount, title: p.title });
   const req = await db.openRequest.create({
     data: {
       communityId: p.communityId, creatorId: p.userId, kind: p.kind, title: p.title.trim(), destination: p.destination.trim(),

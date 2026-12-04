@@ -224,3 +224,14 @@ describe("tax allocation", () => {
     expect(allocateTax(80, [{ id: "a", cents: 3000 }, { id: "b", cents: 1000 }])).toEqual({ a: 60, b: 20 });
   });
 });
+
+describe("order rules in the order flow", () => {
+  it("rejects more than 5 items, restricted items, and membership stores", async () => {
+    const trip = await db.trip.create({ data: { communityId, runnerId: runner, kind: "STORE", destination: "Target", departureAt: soon(), maxSlots: 3, runnerFeeCents: 400 } });
+    await expect(svc.joinStoreTrip({ userId: requester, communityId, tripId: trip.id, screenshot: shot(), itemCount: 6 })).rejects.toThrow(/5 items/);
+    await expect(svc.joinStoreTrip({ userId: requester, communityId, tripId: trip.id, screenshot: shot(), notes: "White Claw 12 pack", itemCount: 1 })).rejects.toThrow(/restricted/);
+    await expect(
+      svc.createRequest({ userId: requester, communityId, groupId: null, kind: "STORE", title: "Paper towels", destination: "Costco", withinHours: 3, screenshot: shot(), itemCount: 1, largeMeal: false, prepaidConfirmed: false }),
+    ).rejects.toThrow(/membership/);
+  });
+});
