@@ -7,6 +7,7 @@ import { Avatar, RatingBadge, StatusPill, relTime, GroupPill } from "@/component
 import { visibleTo } from "@/lib/groups";
 import { blockedIds } from "@/lib/blocks";
 import { accountType } from "@/lib/account";
+import { balances } from "@/lib/wallet";
 
 const DONE = ["DELIVERED", "COMPLETED", "CANCELLED", "REFUNDED", "NOT_FOUND"];
 const first = (name: string) => name.split(" ")[0];
@@ -80,12 +81,17 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ k
     }),
     db.group.findMany({ where: { members: { some: { userId: me.id } } }, select: { id: true, name: true, visibility: true }, orderBy: { name: "asc" }, take: 12 }),
   ]);
-  const ratings = await ratingFor([...new Set(trips.map((t) => t.runnerId))]);
+  const [ratings, wallet] = await Promise.all([ratingFor([...new Set(trips.map((t) => t.runnerId))]), balances(me.id)]);
+
+  // Bento top: the next run you can join (hero), then the newest request and the latest finished run.
+  const hero = trips.find((t) => t.runnerId !== me.id && t.status === "OPEN" && t.maxSlots - t.orders.length > 0);
+  const topRequest = requests.find((q) => q.creatorId !== me.id);
+  const lastDone = done[0];
 
   const posts: Post[] = [
-    ...trips.map((trip) => ({ type: "trip" as const, at: trip.createdAt, trip })),
-    ...requests.map((req) => ({ type: "request" as const, at: req.createdAt, req })),
-    ...done.map((trip) => ({ type: "done" as const, at: trip.departureAt, trip })),
+    ...trips.filter((t) => t.id !== hero?.id).map((trip) => ({ type: "trip" as const, at: trip.createdAt, trip })),
+    ...requests.filter((q) => q.id !== topRequest?.id).map((req) => ({ type: "request" as const, at: req.createdAt, req })),
+    ...done.filter((t) => t.id !== lastDone?.id).map((trip) => ({ type: "done" as const, at: trip.departureAt, trip })),
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
 
   const sub = me.membership.subgroup.name;
@@ -97,17 +103,57 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ k
         <div className="row" style={{ gap: 10, minWidth: 0 }}>
           <img src="/icon-192.png" alt="" className="feed-logo" />
           <div style={{ minWidth: 0 }}>
-            <div className="sub">{me.membership.community.name}</div>
-            <h1 className="ellipsis">{place} feed</h1>
+            <div className="sub ellipsis">{place}</div>
+            <h1 className="ellipsis">Hey {first(me.name)}</h1>
           </div>
         </div>
-        <Link href="/groups" className="btn sm secondary">Groups</Link>
+        <Link href="/wallet" className="balance-pill">{formatCents(wallet.availableCents)}</Link>
       </div>
 
-      <Link href="/post?type=trip" className="composer">
-        <Avatar name={me.name} />
-        <span>Going somewhere, {first(me.name)}? Post a run</span>
-      </Link>
+      {hero ? (
+        <Link href={`/trips/${hero.id}`} className="feed-hero">
+          <div className="kicker">Next run · leaves {relTime(hero.departureAt)}</div>
+          <h2>{first(hero.runner.name)}&apos;s {hero.destination} run</h2>
+          <div className="muted">{hero.orders.length} joined · {hero.maxSlots - hero.orders.length} spots left · {hero.kind === "RESTAURANT" ? "$8 flat" : "$5.50 driver fee, no markups"}</div>
+          <span className="btn">Join run</span>
+        </Link>
+      ) : (
+        <Link href="/post?type=trip" className="feed-hero">
+          <div className="kicker">No runs going out right now</div>
+          <h2>Heading somewhere?</h2>
+          <div className="muted">Post a run and earn $5.50 per store order, $5.00 per fast-food order.</div>
+          <span className="btn">Post a run</span>
+        </Link>
+      )}
+
+      <div className="bento">
+        {topRequest ? (
+          <Link href="/requests" className="tile blush">
+            <span className="k">{first(topRequest.creator.name)} needs</span>
+            <b className="ellipsis">{topRequest.title}</b>
+            <span className="k">{topRequest.destination} · by {relTime(topRequest.neededBy)}</span>
+          </Link>
+        ) : (
+          <Link href="/post?type=request" className="tile blush">
+            <span className="k">Need something?</span>
+            <b>Post a request</b>
+            <span className="k">A neighbor grabs it</span>
+          </Link>
+        )}
+        {lastDone ? (
+          <div className="tile">
+            <span className="k">{first(lastDone.runner.name)} finished</span>
+            <b className="ellipsis">{lastDone.destination} run</b>
+            <span className="k">{lastDone.orders.length} delivered · {relTime(lastDone.departureAt)}</span>
+          </div>
+        ) : (
+          <Link href="/groups" className="tile">
+            <span className="k">Your groups</span>
+            <b>{groups.length ? `${groups.length} group${groups.length === 1 ? "" : "s"}` : "Start a group"}</b>
+            <span className="k">Invite friends with a link</span>
+          </Link>
+        )}
+      </div>
 
       {mine.length > 0 && (
         <div className="mine">
@@ -137,7 +183,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ k
         <Link href="/?kind=RESTAURANT" className={filter === "RESTAURANT" ? "on" : ""}>Food</Link>
       </div>
 
-      {posts.length === 0 && (
+      {posts.length === 0 && !hero && (
         <div className="empty">
           <p><b>Quiet around here.</b></p>
           <p>Be the first: post a run and your neighbors can join it.</p>

@@ -1,34 +1,40 @@
 :root {
-  --bg: #fbf3e4; /* cream, from the pig logo */
-  --card: #ffffff;
-  --ink: #3a1420; /* logo outline maroon */
-  --muted: #6f6a64;
-  --line: #eadfca;
-  --accent: #ffc72c; /* cart yellow */
-  --brand: #e8456b;
+  /* Blush minimal (decision 123): white base, soft gray tiles, pink only as the accent. */
+  --bg: #ffffff;
+  --card: #f6f3f4; /* bento tile */
+  --raised: #ffffff;
+  --ink: #26232a;
+  --muted: #7a6a70;
+  --line: #ece6e8;
+  --accent: #fbe9ec; /* soft blush */
+  --brand: #d65a76;
   --brand-ink: #ffffff;
-  --brand-soft: #fde7ec;
-  --ok: #1f8a5b;
-  --ok-soft: #e1f4ea;
-  --warn: #b26a00;
-  --warn-soft: #fff1d6;
+  --brand-soft: #fbe9ec;
+  --brand-deep: #b2485f;
+  --ok: #2f8a5f;
+  --ok-soft: #e4f3ea;
+  --warn: #a76a12;
+  --warn-soft: #fbf0dc;
   --bad: #c0392b;
-  --bad-soft: #fde4e1;
-  --radius: 16px;
+  --bad-soft: #fbe5e2;
+  --radius: 22px;
   --tab-h: 64px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #141312;
-    --card: #1f1d1b;
-    --ink: #f3efea;
-    --muted: #a39d96;
-    --line: #34302c;
-    --brand: #ff6b8b;
-    --brand-ink: #1d0a10;
-    --brand-soft: #3a1f27;
-    --ok-soft: #13301f;
+    --bg: #131113;
+    --card: #1f1b1e;
+    --raised: #262125;
+    --ink: #f3eef0;
+    --muted: #a8999f;
+    --line: #2e282c;
+    --accent: #3a2229;
+    --brand: #e77b93;
+    --brand-ink: #1c0d12;
+    --brand-soft: #3a2229;
+    --brand-deep: #f3a3b5;
+    --ok-soft: #15301f;
     --warn-soft: #33270f;
     --bad-soft: #3a1a17;
     color-scheme: dark;
@@ -291,3 +297,41 @@ label.choice:has(input:checked) { border-color: var(--brand); background: var(--
 .stack-av { display: flex; }
 .stack-av .avatar { width: 26px; height: 26px; font-size: 11px; border: 2px solid var(--card); }
 .stack-av .avatar + .avatar { margin-left: -9px; }
+
+/* ── Blush minimal / bento (decision 123) ─────────────────────────── */
+body { font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -0.005em; }
+h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; }
+.card, .post { border: 0; border-radius: var(--radius); }
+.card { padding: 16px; }
+.btn { border-radius: 999px; font-weight: 600; }
+.btn.sm { border-radius: 999px; padding: 8px 14px; }
+.btn.secondary { background: var(--card); border: 0; }
+input, select, textarea { background: var(--card); border: 1px solid transparent; border-radius: 16px; }
+input:focus, select:focus, textarea:focus { border-color: var(--brand); background: var(--raised); }
+.seg { background: transparent; padding: 0; gap: 6px; grid-auto-columns: max-content; }
+.seg a { background: var(--card); border-radius: 999px; padding: 7px 14px; font-weight: 600; }
+.seg a.on { background: var(--ink); color: var(--bg); box-shadow: none; }
+.pill { background: var(--raised); font-weight: 600; }
+.tabs { background: color-mix(in srgb, var(--bg) 88%, transparent); border-top: 1px solid var(--line); }
+.tabs a.active { color: var(--brand); }
+.tabs a.post span.plus { border-radius: 999px; box-shadow: none; }
+.alert { border-radius: 16px; }
+.composer { background: var(--card); border: 0; }
+.mine-chip { background: var(--card); border: 0; border-left: 0; border-radius: 18px; }
+.group-chip { background: var(--card); border: 0; }
+.group-chip.new { background: var(--ink); color: var(--bg); }
+.post { background: var(--card); padding: 16px; }
+.post footer { border-top: 0; padding-top: 0; }
+.post-note { background: var(--raised); border-radius: 14px; }
+.post.done { background: transparent; border: 1px dashed var(--line); }
+.stack-av .avatar { border-color: var(--card); }
+.feed-hero { background: var(--accent); border-radius: 26px; padding: 18px; margin-bottom: 10px; display: block; }
+.feed-hero .kicker { font-size: 13px; color: var(--brand-deep); font-weight: 600; }
+.feed-hero h2 { font-size: 22px; margin: 2px 0 2px; letter-spacing: -0.02em; }
+.feed-hero .btn { margin-top: 12px; }
+.bento { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.tile { background: var(--card); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 4px; min-height: 104px; }
+.tile .k { font-size: 12px; color: var(--muted); }
+.tile b { font-size: 16px; line-height: 1.2; }
+.tile.blush { background: var(--accent); }
+.balance-pill { background: var(--accent); color: var(--brand-deep); border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 14px; }
