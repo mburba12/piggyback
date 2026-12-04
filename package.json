@@ -21,6 +21,7 @@
     "@anthropic-ai/sdk": "latest",
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.0.0",
+    "@capacitor/push-notifications": "^9.0.2",
     "@capacitor/splash-screen": "^9.0.2",
     "@capacitor/status-bar": "^9.0.2",
     "@prisma/client": "^6.16.0",
