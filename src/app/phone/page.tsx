@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
-import { lanAddresses } from "@/lib/lan";
+import { redirect } from "next/navigation";
+import { canOfferPhoneHandoff, lanAddresses } from "@/lib/lan";
 
 export const dynamic = "force-dynamic";
 
 /** Shown on the computer running the demo: scan to open Piggyback on a phone. */
 export default async function PhonePage() {
   const h = await headers();
+  if (!canOfferPhoneHandoff(h.get("user-agent"))) redirect("/login");
   const host = h.get("host") ?? "localhost:3400";
   const port = host.includes(":") ? host.split(":").pop() : "80";
   const ips = lanAddresses();

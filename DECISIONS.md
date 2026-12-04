@@ -403,3 +403,6 @@ change.
 - Everyone gives a date of birth at sign-up; under 18 is refused (stored in User.birthDate, so drivers aren't asked again).
 - Instant cash-out needs an explicit fee checkbox (1%, min $0.50, deducted, non-refundable; weekly is free).
 - Terms add a jury-trial waiver and Genesee County venue; Privacy adds a request process (access, correct, delete, port, opt out; 45 days).
+
+## 127. "Open on your phone" only on a local computer
+- The /phone QR handoff only works when Piggyback runs on a computer on the same Wi-Fi. It is hidden on the deployed site (VERCEL set) and for visitors already on a phone; /phone redirects to /login there. It also kept the demo password off the live site.
