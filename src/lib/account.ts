@@ -23,6 +23,24 @@ export function accountType(u: PaymentFields): "BROWSER" | "VERIFIED" {
   return u.emailVerified && paymentConnected(u) ? "VERIFIED" : "BROWSER";
 }
 
+export const DRIVER_MIN_AGE = 18;
+
+/** Whole years old on `now`. */
+export function ageOn(birth: Date, now = new Date()): number {
+  let age = now.getUTCFullYear() - birth.getUTCFullYear();
+  const m = now.getUTCMonth() - birth.getUTCMonth();
+  if (m < 0 || (m === 0 && now.getUTCDate() < birth.getUTCDate())) age--;
+  return age;
+}
+
+/** Drivers (posting runs, accepting requests) must be 18+. null = OK. */
+export function driverAgeProblem(u: { birthDate: Date | null }): "NEEDS_BIRTHDATE" | "UNDER_18" | null {
+  if (!u.birthDate) return "NEEDS_BIRTHDATE";
+  return ageOn(u.birthDate) >= DRIVER_MIN_AGE ? null : "UNDER_18";
+}
+
+export const UNDER_18_MESSAGE = "You must be 18 or older to drive on Piggyback. You can still order.";
+
 export const TRUST_RULES = { minCompleted: 5, minAgeDays: 14 };
 
 export const LIMITS = {

@@ -1,29 +1,36 @@
 /**
- * Piggyback pricing. Pure functions, integer cents everywhere.
+ * Piggyback pricing (decision 121). Pure functions, integer cents everywhere.
+ * Two tiers, no markup on items: the buyer reimburses the exact receipt plus a per-order fee.
  *
- * Store runner fee by item count:  1–3 $4 · 4–8 $6 · 9–15 $8 · 16+ $10 (+$0.50 per item past 16)
- * Store platform fee:               $2 + 5% of merchandise value
- * Restaurant runner fee:            standard $4 · large meal $7 (spec range $6–$8, midpoint)
- * Restaurant platform fee:          $2 flat
+ * Fast food / drive-thru:  $8.00 flat per order — $5.00 to the driver, $3.00 to Piggyback.
+ *                          (The food itself is prepaid in the restaurant's own app.)
+ * Grocery / big-box store: receipt + $5.50 driver fee
+ *                          + platform fee of $2.50 + 5% of (receipt + $5.50 driver fee).
+ *                          The platform fee covers Stripe escrow and card processing.
  */
 
-export function storeRunnerFeeCents(itemCount: number): number {
-  const n = Math.max(1, Math.floor(itemCount));
-  if (n <= 3) return 400;
-  if (n <= 8) return 600;
-  if (n <= 15) return 800;
-  return 1000 + (n - 16) * 50;
+export const STORE_DRIVER_FEE_CENTS = 550;
+export const STORE_PLATFORM_BASE_CENTS = 250;
+export const STORE_PLATFORM_RATE = 0.05;
+export const FOOD_DRIVER_FEE_CENTS = 500;
+export const FOOD_PLATFORM_FEE_CENTS = 300;
+
+/** Store driver fee: flat $5.50 per order (item count doesn't change it). */
+export function storeRunnerFeeCents(_itemCount?: number): number {
+  return STORE_DRIVER_FEE_CENTS;
 }
 
-export function storePlatformFeeCents(merchandiseCents: number): number {
-  return 200 + Math.round(Math.max(0, merchandiseCents) * 0.05);
+/** $2.50 + 5% of the whole subtotal: receipt (merchandise incl. tax) + the $5.50 driver fee. */
+export function storePlatformFeeCents(receiptCents: number): number {
+  return STORE_PLATFORM_BASE_CENTS + Math.round((Math.max(0, receiptCents) + STORE_DRIVER_FEE_CENTS) * STORE_PLATFORM_RATE);
 }
 
-export function restaurantRunnerFeeCents(largeMeal: boolean): number {
-  return largeMeal ? 700 : 400;
+/** Food driver fee: flat $5.00 (order size doesn't change it). */
+export function restaurantRunnerFeeCents(_largeMeal?: boolean): number {
+  return FOOD_DRIVER_FEE_CENTS;
 }
 
-export const RESTAURANT_PLATFORM_FEE_CENTS = 200;
+export const RESTAURANT_PLATFORM_FEE_CENTS = FOOD_PLATFORM_FEE_CENTS;
 
 export const SALES_TAX_ESTIMATE = 0.08;
 export const CAP_BUFFER = 0.1;
@@ -59,7 +66,8 @@ export function quoteStore(params: { merchandiseEstCents: number; spendingCapCen
     runnerFeeCents,
     platformFeeCents,
     estimatedTotalCents: params.merchandiseEstCents + runnerFeeCents + platformFeeCents,
-    authorizedTotalCents: params.spendingCapCents + runnerFeeCents + platformFeeCents,
+    // The hold covers the worst case: a receipt at the full cap, with the platform fee on that.
+    authorizedTotalCents: params.spendingCapCents + runnerFeeCents + storePlatformFeeCents(params.spendingCapCents),
   };
 }
 
@@ -69,18 +77,18 @@ export interface RestaurantQuote {
   totalCents: number;
 }
 
-export function quoteRestaurant(largeMeal: boolean): RestaurantQuote {
+export function quoteRestaurant(largeMeal = false): RestaurantQuote {
   const runnerFeeCents = restaurantRunnerFeeCents(largeMeal);
   return { runnerFeeCents, platformFeeCents: RESTAURANT_PLATFORM_FEE_CENTS, totalCents: runnerFeeCents + RESTAURANT_PLATFORM_FEE_CENTS };
 }
 
 /**
- * Final settlement for a store order. Platform fee is recomputed on actual merchandise
- * spend (never higher than quoted). Requester is charged spend + fees; the rest of the
- * authorization is released.
+ * Final settlement for a store order: the buyer pays the exact receipt + $5.50 driver fee +
+ * the platform fee recomputed on the real receipt. Never more than was held; the rest of the
+ * hold is released. (quotedPlatformFeeCents is kept for callers; the receipt decides.)
  */
 export function settleStore(params: { actualSpendCents: number; runnerFeeCents: number; quotedPlatformFeeCents: number; authorizedCents: number }) {
-  const platformFeeCents = Math.min(params.quotedPlatformFeeCents, storePlatformFeeCents(params.actualSpendCents));
+  const platformFeeCents = storePlatformFeeCents(params.actualSpendCents);
   const captureCents = Math.min(params.authorizedCents, params.actualSpendCents + params.runnerFeeCents + platformFeeCents);
   return {
     captureCents,

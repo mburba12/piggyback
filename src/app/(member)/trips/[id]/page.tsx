@@ -127,7 +127,7 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
                 <div className="grid2">
                   <label className="field"><span>Quantity</span><input name="itemCount" type="number" min={1} max={5} defaultValue={1} /></label>
                   <p className="muted" style={{ fontSize: 12, marginTop: -4 }}>Up to 5 items. No membership stores (Costco, Sam&apos;s Club) and no restricted items: alcohol, tobacco or vapes, cannabis, weapons, lottery tickets.</p>
-                  <label className="field"><span>Runner fee</span><input disabled value={`${formatCents(storeRunnerFeeCents(1))}+`} /></label>
+                  <label className="field"><span>Driver fee</span><input disabled value={formatCents(storeRunnerFeeCents())} /></label>
                 </div>
                 <label className="field"><span>Notes (optional)</span><textarea name="notes" placeholder="Scent, size, OK substitutes… (include the price like $17.99 to help the estimate)" /></label>
                 <div className="alert info">We read your screenshot, check current prices and set a price limit. You see the total next and pay it up front; anything the runner doesn&apos;t spend is refunded automatically at delivery.</div>
@@ -151,9 +151,6 @@ export default async function TripPage({ params }: { params: Promise<{ id: strin
                 </div>
                 <label className="field" style={{ display: "flex", flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
                   <input type="checkbox" name="prepaid" required /> <span><b>I already paid for this order in the {trip.destination} app.</b> It is not “pay at pickup”.</span>
-                </label>
-                <label className="field row" style={{ gap: 8 }}>
-                  <input type="checkbox" name="largeMeal" /> Large order (3+ meals or a big drink carrier) — {formatCents(quoteRestaurant(true).runnerFeeCents)} runner fee
                 </label>
                 <Submit pendingText="Checking your confirmation…">Continue — {formatCents(quoteRestaurant(false).totalCents)} total</Submit>
               </>

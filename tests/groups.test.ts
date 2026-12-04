@@ -63,8 +63,8 @@ describe("groups", () => {
   it("group trips and requests are hidden from non-members", async () => {
     const g = await groups.createGroup({ userId: owner, communityId, name: "Private runs", visibility: "PRIVATE" });
     await groups.joinByInvite(friend, communityId, g.inviteCode);
-    const trip = await db.trip.create({ data: { communityId, groupId: g.id, runnerId: owner, kind: "STORE", destination: "Aldi", departureAt: soon(), maxSlots: 2, runnerFeeCents: 400 } });
-    const open = await db.trip.create({ data: { communityId, runnerId: owner, kind: "STORE", destination: "Target", departureAt: soon(), maxSlots: 2, runnerFeeCents: 400 } });
+    const trip = await db.trip.create({ data: { communityId, groupId: g.id, runnerId: owner, kind: "STORE", destination: "Aldi", departureAt: soon(), maxSlots: 2, runnerFeeCents: 550 } });
+    const open = await db.trip.create({ data: { communityId, runnerId: owner, kind: "STORE", destination: "Target", departureAt: soon(), maxSlots: 2, runnerFeeCents: 550 } });
 
     const seen = async (u: string) => (await db.trip.findMany({ where: { ...groups.visibleTo(u, communityId), id: { in: [trip.id, open.id] } } })).map((t) => t.id).sort();
     expect(await seen(friend)).toEqual([trip.id, open.id].sort());

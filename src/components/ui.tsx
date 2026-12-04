@@ -46,6 +46,17 @@ export function relTime(d: Date, now = new Date()): string {
   return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + ` ${clock}`;
 }
 
+/** One-line explanation of the two-tier pricing (decision 121). */
+export function PricingNote({ kind }: { kind: string }) {
+  return (
+    <p className="muted" style={{ fontSize: 12 }}>
+      {kind === "RESTAURANT"
+        ? "Fast food: $8.00 flat per order — $5.00 goes to your driver, $3.00 to Piggyback. Your food is prepaid in the restaurant's app."
+        : "No markups: you reimburse the exact store receipt, plus a $5.50 driver fee and a platform fee of $2.50 + 5% of (receipt + driver fee), which covers payment protection and card processing."}
+    </p>
+  );
+}
+
 export function kindLabel(kind: string) {
   return kind === "RESTAURANT" ? "Food" : "Store";
 }

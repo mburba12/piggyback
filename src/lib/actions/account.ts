@@ -20,6 +20,7 @@ import { block, unblock } from "../blocks";
 import { sendEmail } from "../email";
 import { formatCents } from "../pricing";
 import type { FormState } from "./member";
+import { ageOn, DRIVER_MIN_AGE, UNDER_18_MESSAGE } from "../account";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const safeNext = (v: string) => (/^\/(?!\/)[\w\-/?=&.]*$/.test(v) ? v : "");
@@ -329,4 +330,24 @@ export async function unblockUserAction(targetId: string) {
   await unblock(me.id, targetId);
   revalidatePath(`/u/${targetId}`);
   revalidatePath("/settings");
+}
+
+// ───────── becoming a driver (18+) ─────────
+
+/** Saves the date of birth once. Drivers must be 18+ (decision 122); only an admin can change it later. */
+export async function setBirthDateAction(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const raw = str(fd, "birthDate");
+  const birth = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(`${raw}T00:00:00Z`) : null;
+  if (!birth || Number.isNaN(birth.getTime()) || birth > new Date() || birth.getUTCFullYear() < 1900) return { error: "Enter your date of birth" };
+  if (fd.get("confirm") !== "on") return { error: "Confirm that your date of birth is correct" };
+  const existing = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { birthDate: true } });
+  if (!existing.birthDate) {
+    await db.user.update({ where: { id: user.id }, data: { birthDate: birth } });
+    await audit("DRIVER_BIRTHDATE", { userId: user.id, detail: `Age ${ageOn(birth)}` });
+  }
+  const saved = existing.birthDate ?? birth;
+  if (ageOn(saved) < DRIVER_MIN_AGE) return { error: UNDER_18_MESSAGE };
+  const next = str(fd, "next");
+  redirect(next && /^\/(?!\/)[\w\-/?=&.%]*$/.test(next) ? next : "/post?type=trip");
 }

@@ -346,6 +346,19 @@ change.
      (liquor stores, smoke and vape shops, dispensaries, gun shops, casinos) can't be used.
      Harmless look-alikes are allowed (root beer, ginger ale, rubbing alcohol, glue guns).
 
+121. **Two-tier pricing, no markups** (your model). Buyers reimburse the exact receipt plus a fee:
+     - Fast food / drive-thru: **$8.00 flat** per order, $5.00 to the driver and $3.00 to
+       Piggyback. Order size no longer changes it (the "large order" option is gone).
+     - Grocery / big-box: **$5.50 driver fee** + platform fee **$2.50 + 5% of (receipt + $5.50)**.
+       Example: $40 receipt → $5.50 + $4.78 → $50.28 total.
+     The card hold covers a receipt at the full price limit; at delivery the platform fee is
+     recomputed on the real receipt and the rest of the hold is released. Costco stays blocked
+     (decision 119, membership store) even though it was named as an example here.
+122. **Drivers must be 18+.** Before posting a run or accepting a request, a member enters their
+     date of birth once (Become a driver page, /drive). Under 18 can't drive but can still order.
+     Only an admin can change a saved date. Stripe also checks age during payout setup.
+     Needs `prisma/sql/2026-12-05-driver-birthdate.sql` run on Neon **before** deploying.
+
 ## Not done / needs you
 
 * **Run `prisma/sql/2026-12-03-holds-gps-receipts-admin.sql`, then
