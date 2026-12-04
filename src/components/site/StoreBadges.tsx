@@ -39,12 +39,12 @@ export function Footer() {
   );
 }
 
-/** The pig art sits a little up and left in logo.png; this nudges it to the middle of a rounded cream tile. */
+/** The pig logo on its rounded cream tile (the art is centered in logo.png). */
 export function Logo({ size = 36 }: { size?: number }) {
   return (
     <span style={{ width: size, height: size, borderRadius: size * 0.26, background: "#fbf1d6", overflow: "hidden", display: "inline-flex", flexShrink: 0 }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.png" alt="" width={size} height={size} style={{ transform: "translate(2%, 4%) scale(0.94)" }} />
+      <img src="/logo.png" alt="" width={size} height={size} />
     </span>
   );
 }
