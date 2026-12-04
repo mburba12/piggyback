@@ -404,5 +404,11 @@ change.
 - Instant cash-out needs an explicit fee checkbox (1%, min $0.50, deducted, non-refundable; weekly is free).
 - Terms add a jury-trial waiver and Genesee County venue; Privacy adds a request process (access, correct, delete, port, opt out; 45 days).
 
+## 126. Store runs wait for Card Issuing; payment plan audit; college email domains
+- Store runs (trips, requests, joins) stay closed until Stripe's `card_issuing` capability is active, then open on their own within 5 minutes. No deploy needed. `STORE_RUNS=open|closed` overrides. Fast food is never affected.
+- Start trip issues the Trip Card before changing anything, so a Stripe error can't leave a trip half-started.
+- Payment plan audit: Stripe payments carry tier, driver fee, platform fee and price limit in metadata. The admin dashboard shows revenue by tier. Stale driver-pay text was fixed, and Costco was removed from the store list.
+- College email domains were checked against mail servers: 2,128 correct, 75 corrected from website hosts, 31 mapped to district domains, Bacone left blank. Neon update: prisma/sql/2026-12-04-college-email-domains.sql. Re-check any time with `npm run check-college-domains`.
+
 ## 127. "Open on your phone" only on a local computer
 - The /phone QR handoff only works when Piggyback runs on a computer on the same Wi-Fi. It is hidden on the deployed site (VERCEL set) and for visitors already on a phone; /phone redirects to /login there. It also kept the demo password off the live site.

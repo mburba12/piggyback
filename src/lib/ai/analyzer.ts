@@ -87,12 +87,24 @@ export function hasAnthropicCredentials() {
   return Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
 }
 
-function firstText(content: Array<{ type: string }>): string {
-  for (const block of content) if (block.type === "text") return (block as { type: "text"; text: string }).text;
-  return "";
+/**
+ * The structured answer is the LAST text block. With web search on, Claude may write a short note
+ * ("Let me look that up…") before searching, so the first text block isn't the JSON.
+ */
+export function answerText(content: Array<{ type: string; text?: string }>): string {
+  const texts = content.filter((b) => b.type === "text").map((b) => (b as { type: "text"; text: string }).text.trim()).filter(Boolean);
+  const last = texts.at(-1) ?? "";
+  return last.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+}
+
+/** Anthropic rejects images over 5 MB; keep a margin. The browser shrinks photos before upload, so this is a backstop. */
+export const MAX_AI_IMAGE_BYTES = 4.5 * 1024 * 1024;
+export function imageTooLargeForAI(image: ImageInput): boolean {
+  return Math.floor((image.base64.length * 3) / 4) > MAX_AI_IMAGE_BYTES;
 }
 
 export async function callClaude(params: { image: ImageInput; prompt: string; schema: object; webSearch: boolean; cheap?: boolean }): Promise<unknown> {
+  if (imageTooLargeForAI(params.image)) throw new Error("Image is over the 5 MB AI limit");
   const client = new Anthropic();
   const request = {
     model: params.cheap ? CHEAP_MODEL : MODEL,
@@ -115,7 +127,8 @@ export async function callClaude(params: { image: ImageInput; prompt: string; sc
   const stream = client.beta.messages.stream(request as unknown as Parameters<typeof client.beta.messages.stream>[0]);
   const message = await stream.finalMessage();
   if (message.stop_reason === "refusal") throw new Error("Analysis was declined for this image");
-  const text = firstText(message.content as Array<{ type: string }>);
+  if (message.stop_reason === "max_tokens") throw new Error("Analysis ran out of room before answering");
+  const text = answerText(message.content as Array<{ type: string }>);
   return JSON.parse(text);
 }
 
@@ -225,9 +238,13 @@ export function heuristicProduct(input: { store: string; productUrl?: string | n
     expectedLowCents: Math.round(base * 0.9),
     expectedHighCents: Math.round(base * 1.1),
     confidence: screenshotPriceCents ? "medium" : "low",
-    reasoning: screenshotPriceCents
-      ? "Offline estimate from the price you entered (±10%). Connect an Anthropic API key for screenshot OCR and live price search."
-      : "No price found — default $15 estimate. Add the price in notes (e.g. \"$17.99\") or connect an Anthropic API key.",
+    reasoning: hasAnthropicCredentials()
+      ? screenshotPriceCents
+        ? "We couldn't read the screenshot automatically, so this estimate uses the price in your notes (±10%)."
+        : "We couldn't read the screenshot automatically — default $15 estimate. Add the price in notes (e.g. \"$17.99\") for a better limit."
+      : screenshotPriceCents
+        ? "Offline estimate from the price you entered (±10%). Connect an Anthropic API key for screenshot OCR and live price search."
+        : "No price found — default $15 estimate. Add the price in notes (e.g. \"$17.99\") or connect an Anthropic API key.",
     source: "heuristic",
   };
 }

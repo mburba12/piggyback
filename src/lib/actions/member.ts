@@ -1,5 +1,6 @@
 "use server";
 
+import { storeRunsOpen, STORE_RUNS_CLOSED_MESSAGE } from "@/lib/cards/readiness";
 import { driverAgreementAccepted } from "@/lib/legal/consent";
 import { storeProblem } from "@/lib/rules";
 import { redirect } from "next/navigation";
@@ -66,6 +67,7 @@ export async function createTripAction(_: FormState, fd: FormData): Promise<Form
     const departureAt = new Date(str(fd, "departureAt"));
     const maxSlots = Number(str(fd, "maxSlots"));
     if (!destination) return { error: "Where are you going?" };
+    if (kind === "STORE" && !(await storeRunsOpen())) return { error: STORE_RUNS_CLOSED_MESSAGE };
     const storeIssue = storeProblem(destination);
     if (storeIssue) return { error: storeIssue };
     if (Number.isNaN(departureAt.getTime()) || departureAt < new Date(Date.now() - 5 * 60_000)) return { error: "Pick a departure time in the future" };
@@ -149,6 +151,7 @@ export async function startTripAction(tripId: string) {
 export async function createRequestAction(_: FormState, fd: FormData): Promise<FormState> {
   const me = await requireMember();
   let orderId: string;
+  if (str(fd, "kind") !== "RESTAURANT" && !(await storeRunsOpen())) return { error: STORE_RUNS_CLOSED_MESSAGE };
   try {
     const groupId = (await assertCanPostTo(str(fd, "groupId") || null, me.id, me.membership.communityId))?.id ?? null;
     const order = await svc.createRequest({
@@ -219,6 +222,7 @@ export async function joinTripAction(_: FormState, fd: FormData): Promise<FormSt
   let orderId: string;
   try {
     const tripId = str(fd, "tripId");
+    if (str(fd, "kind") !== "RESTAURANT" && !(await storeRunsOpen())) return { error: STORE_RUNS_CLOSED_MESSAGE };
     const screenshot = fd.get("screenshot") as File | null;
     const order =
       str(fd, "kind") === "RESTAURANT"

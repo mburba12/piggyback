@@ -23,7 +23,7 @@ function Audience({ community, groups, initialGroup }: { community: string; grou
   );
 }
 
-export function PostForms({ initial, stores, restaurants, community, groups, initialGroup, canTransact, userFirstName }: { initial: "trip" | "request"; stores: string[]; restaurants: string[]; community: string; groups: GroupOpt[]; initialGroup?: string; canTransact: boolean; userFirstName: string }) {
+export function PostForms({ initial, stores, restaurants, community, groups, initialGroup, canTransact, userFirstName, storeClosedMessage }: { initial: "trip" | "request"; stores: string[]; restaurants: string[]; community: string; groups: GroupOpt[]; initialGroup?: string; canTransact: boolean; userFirstName: string; storeClosedMessage?: string | null }) {
   const [mode, setMode] = useState(initial);
   const [kind, setKind] = useState<"STORE" | "RESTAURANT">("STORE");
   const [departure, setDeparture] = useState("");
@@ -41,6 +41,7 @@ export function PostForms({ initial, stores, restaurants, community, groups, ini
         <a className={kind === "RESTAURANT" ? "on" : ""} onClick={() => setKind("RESTAURANT")}>Restaurant</a>
       </div>
 
+      {kind === "STORE" && storeClosedMessage && <div className="alert info">{storeClosedMessage}</div>}
       {!canTransact ? (
         <div className="card">
           <h3>Connect your payment account first</h3>
@@ -67,8 +68,8 @@ export function PostForms({ initial, stores, restaurants, community, groups, ini
           <Audience community={community} groups={groups} initialGroup={initialGroup} />
           <div className="alert info">
             {kind === "STORE"
-              ? "Each requester's item is bought with a Piggyback virtual card for that store — you never spend your own money. You earn $4–$10 per request."
-              : "Requesters order and prepay in the restaurant's app — we check each confirmation shows it's paid. You never pay for food: just pick up and bring it back — $4 per order ($7 for large orders)."}
+              ? "Each requester's item is bought with a Piggyback virtual card for that store — you never spend your own money. You earn $5.50 per order."
+              : "Requesters order and prepay in the restaurant's app — we check each confirmation shows it's paid. You never pay for food: just pick up and bring it back. You earn $5.00 per order."}
           </div>
           <Submit pendingText="Posting…">Post trip</Submit>
         </ActionForm>

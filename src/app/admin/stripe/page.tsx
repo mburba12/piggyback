@@ -1,5 +1,6 @@
 import { stripeClient } from "@/lib/payments/provider";
 import { hasAnthropicCredentials } from "@/lib/ai/analyzer";
+import { storeRunsOpen } from "@/lib/cards/readiness";
 
 /** What's connected: Stripe products the app uses and the webhook events it needs. */
 export default async function StripePage() {
@@ -27,6 +28,7 @@ export default async function StripePage() {
           {row("Webhook secret", process.env.STRIPE_WEBHOOK_SECRET ? "set" : "missing")}
           {account && row("Platform account", `${account.id} · charges ${account.charges ? "on" : "off"} · payouts ${account.payouts ? "on" : "off"}`)}
           {account && row("Card Issuing", account.caps.card_issuing ?? "not requested — apply in the Stripe Dashboard")}
+          {row("Store runs", (await storeRunsOpen()) ? <span className="pill ok">open</span> : <span className="pill warn">closed until Card Issuing is active (opens automatically)</span>)}
           {error && row("Stripe API", <span className="pill bad">{error}</span>)}
           {row("Anthropic (receipts, screenshots)", hasAnthropicCredentials() ? "set" : "missing — manual receipt entry, heuristic estimates")}
         </tbody>
