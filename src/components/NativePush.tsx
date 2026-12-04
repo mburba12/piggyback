@@ -14,6 +14,8 @@ export function NativePush() {
       if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable("PushNotifications")) return;
       const { PushNotifications } = await import("@capacitor/push-notifications");
       const platform = Capacitor.getPlatform();
+      // Android builds without Firebase crash on register(); they leave this marker out (capacitor.config.ts).
+      if (platform === "android" && !navigator.userAgent.includes("PiggybackPush")) return;
 
       await PushNotifications.removeAllListeners();
       await PushNotifications.addListener("registration", ({ value }) => {

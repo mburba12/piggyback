@@ -17,7 +17,9 @@ const config: CapacitorConfig = {
     errorPath: "index.html",
   },
   // The site checks for this to keep the marketing homepage and store badges out of the app.
-  appendUserAgent: "PiggybackApp",
+  // PiggybackPush marks builds that include Firebase (google-services.json). Android builds without it
+  // must never ask for push, or the app crashes; the test build sets CAP_PUSH=0 when Firebase isn't set up.
+  appendUserAgent: process.env.CAP_PUSH === "0" ? "PiggybackApp" : "PiggybackApp PiggybackPush",
   backgroundColor: "#fcf2d1",
   plugins: {
     SplashScreen: { launchShowDuration: 800, backgroundColor: "#fcf2d1", showSpinner: false },
