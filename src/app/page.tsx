@@ -12,10 +12,10 @@ export const metadata = {
 
 /**
  * Signed-out visitors get the public homepage; members go straight to their feed.
- * Inside the store app the homepage (and its download badges) never shows: plain login instead (DECISIONS #129).
+ * Inside the store app the homepage (and its download badges) never shows: the app welcome screen instead (DECISIONS #129).
  */
 export default async function Home() {
   if (await currentUserId()) redirect("/home");
-  if (await inNativeApp()) redirect("/login");
+  if (await inNativeApp()) redirect("/welcome");
   return <Landing />;
 }

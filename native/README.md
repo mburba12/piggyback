@@ -1,7 +1,7 @@
 # Piggyback store apps (Capacitor)
 
 The iPhone and Android apps are a native frame around the live site. They open
-`https://piggybackdeliveryapp.com/home`; signed-out people land on the plain login (DECISIONS #129, #130).
+`https://piggybackdeliveryapp.com/welcome` (logo + Log in button); signed-in people go straight to /home (DECISIONS #129, #130).
 Site changes reach the apps with each Vercel deploy. Rebuild and resubmit only when something
 native changes (icons, permissions, plugins, app name, version).
 
