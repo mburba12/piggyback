@@ -1,0 +1,29 @@
+import type { CapacitorConfig } from "@capacitor/cli";
+
+/**
+ * App Store / Google Play shell (DECISIONS #1, #129, #130). The app is the live website in a
+ * native frame: it opens /home, which sends signed-out people to the plain login screen.
+ * Point a test build at another server with CAP_SERVER_URL=https://... npx cap sync
+ */
+const server = process.env.CAP_SERVER_URL ?? "https://piggybackdeliveryapp.com";
+
+const config: CapacitorConfig = {
+  appId: "com.piggybackdelivery.app",
+  appName: "Piggyback",
+  webDir: "native/www", // only the offline fallback page; everything else loads from the server
+  server: {
+    url: `${server}/home`,
+    cleartext: false,
+    errorPath: "index.html",
+  },
+  // The site checks for this to keep the marketing homepage and store badges out of the app.
+  appendUserAgent: "PiggybackApp",
+  backgroundColor: "#fcf2d1",
+  plugins: {
+    SplashScreen: { launchShowDuration: 800, backgroundColor: "#fcf2d1", showSpinner: false },
+  },
+  ios: { contentInset: "automatic" },
+  android: { allowMixedContent: false },
+};
+
+export default config;

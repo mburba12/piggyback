@@ -423,3 +423,10 @@ change.
 ## 129. Store apps open to a plain login
 - The App Store / Google Play builds (the native shell from decision 1) start at /home, so signed-out users see only the login screen, never the marketing homepage. The installed web app already does this (start_url /home).
 - When the shell is built: if / is opened inside the app (the shell marks its requests, or display-mode is standalone), send it to /login instead of showing the homepage and its store badges. Not built yet; how the app is detected depends on the shell chosen (Capacitor or Expo).
+
+## 130. Store apps are a Capacitor shell around the live site
+- iOS and Android projects live in `android/` and `ios/`, built with Capacitor 9 from `capacitor.config.ts`. App ID `com.piggybackdelivery.app`, name "Piggyback".
+- The app loads `https://piggybackdeliveryapp.com/home` (override with `CAP_SERVER_URL` for test builds), so web deploys update the apps without resubmitting. A bundled offline page covers no-connection and blocked-network cases.
+- The app adds `PiggybackApp` to its user agent; `/` redirects those requests to `/login`, which completes decision 129.
+- Permissions: camera (QR handoff, receipts), photos (screenshots), location while running a trip.
+- Not done yet: push notifications (needed for Apple's 4.2 review), signing keys, store listings. Steps in `native/README.md`.
