@@ -12,7 +12,7 @@ const ways = [
 ];
 
 const steps = [
-  ["Find a trip", "Browse runs from people in your community, or post what you need."],
+  ["Find a trip", "Browse runs from people in your community and groups, or post what you need."],
   ["Add your order", "Up to 5 items. Paste a link or a screenshot so the runner knows exactly what to grab."],
   ["Pay up front", "Your card is held up to a price limit you see first. The runner never pays out of pocket."],
   ["Scan at handoff", "A quick QR scan confirms you got it. You're charged the real receipt, and the rest is released."],

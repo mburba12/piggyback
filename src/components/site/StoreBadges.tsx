@@ -1,4 +1,5 @@
 import { APP_STORE_URL, GOOGLE_PLAY_URL } from "@/lib/app-links";
+import { COMPANY } from "@/lib/legal/company";
 
 const badge: React.CSSProperties = {
   display: "inline-flex", alignItems: "center", gap: 8, background: "#000", color: "#fff",
@@ -34,7 +35,7 @@ export function LoginButton({ solid = false }: { solid?: boolean }) {
 export function Footer() {
   return (
     <footer style={{ padding: "28px 20px", textAlign: "center", fontSize: 13, color: "var(--muted)" }}>
-      <a href="/legal/terms">Terms</a> · <a href="/legal/privacy">Privacy</a> · <a href="/legal">All policies</a> · © {new Date().getFullYear()} Piggyback LLC
+      <a href="/legal/terms">Terms</a> · <a href="/legal/privacy">Privacy</a> · <a href="/legal">All policies</a> · © {new Date().getFullYear()} {COMPANY.legalName}
     </footer>
   );
 }
