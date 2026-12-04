@@ -15,7 +15,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </div>
         {invited && <div className="alert info">Sign in to join the group you were invited to.</div>}
         <ActionForm action={loginAction} hidden={next ? { next } : undefined}>
-          <label className="field"><span>Email</span><input name="email" type="text" autoComplete="username" inputMode="email" autoCapitalize="none" required /></label>
+          <label className="field"><span>Username, email, or legal name</span><input name="email" type="text" autoComplete="username" autoCapitalize="none" placeholder="sam.lee or sam@school.edu" required /></label>
           <label className="field"><span>Password</span><input name="password" type="password" autoComplete="current-password" required /></label>
           <Submit pendingText="Signing in…">Sign in</Submit>
         </ActionForm>

@@ -60,18 +60,17 @@ class StripePayoutProvider implements PayoutProvider {
   }
   async accountStatus(accountId: string) {
     const acct = await this.stripe.accounts.retrieve(accountId);
-    const ext = await this.stripe.accounts.listExternalAccounts(accountId, { limit: 5 });
-    const first = ext.data[0];
-    let label: string | null = null;
-    let instantEligible = false;
-    if (first?.object === "bank_account") {
-      label = `${first.bank_name ?? "Bank"} •••• ${first.last4}`;
-      instantEligible = (first.available_payout_methods ?? []).includes("instant");
-    } else if (first?.object === "card") {
-      label = `${first.brand} debit •••• ${first.last4}`;
-      instantEligible = (first.available_payout_methods ?? []).includes("instant");
-    }
+    // Runners are paid to a debit card only (decision 115): a bank-only account doesn't count as set up.
+    const card = await this.debitCard(accountId);
+    if (!card) return { payoutsEnabled: false, label: null, instantEligible: false };
+    const label = `${card.brand} debit •••• ${card.last4}`;
+    const instantEligible = (card.available_payout_methods ?? []).includes("instant");
     return { payoutsEnabled: Boolean(acct.payouts_enabled), label, instantEligible };
+  }
+  private async debitCard(accountId: string) {
+    const ext = await this.stripe.accounts.listExternalAccounts(accountId, { object: "card", limit: 10 });
+    const cards = ext.data.filter((e): e is Stripe.Card => e.object === "card");
+    return cards.find((c) => c.default_for_currency) ?? cards[0] ?? null;
   }
   async send(p: { accountId: string; amountCents: number; method: "STANDARD" | "INSTANT"; idempotencyKey: string; payoutId: string }) {
     // Move the member's earnings from the platform balance to their connected account, then pay out.
@@ -79,8 +78,10 @@ class StripePayoutProvider implements PayoutProvider {
       { amount: p.amountCents, currency: "usd", destination: p.accountId, metadata: { payoutId: p.payoutId } },
       { idempotencyKey: `${p.idempotencyKey}-transfer` },
     );
+    const card = await this.debitCard(p.accountId);
+    if (!card) throw new Error("No debit card on this payout account");
     const po = await this.stripe.payouts.create(
-      { amount: p.amountCents, currency: "usd", method: p.method === "INSTANT" ? "instant" : "standard", metadata: { payoutId: p.payoutId } },
+      { amount: p.amountCents, currency: "usd", destination: card.id, method: p.method === "INSTANT" ? "instant" : "standard", metadata: { payoutId: p.payoutId } },
       { stripeAccount: p.accountId, idempotencyKey: `${p.idempotencyKey}-payout` },
     );
     return { ref: po.id, status: po.status === "paid" ? ("paid" as const) : ("processing" as const) };

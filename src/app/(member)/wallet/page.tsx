@@ -69,7 +69,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
             <p className="muted">Nothing available to cash out yet. Earnings become available {REVIEW_HOURS} hours after the customer confirms delivery.</p>
           )
         ) : (
-          <p className="muted">Instant cash out needs a debit card. {verified ? <Link href="/wallet/connect">Add one</Link> : null}</p>
+          <p className="muted">Your debit card doesn&apos;t support instant cash out. {verified ? <Link href="/wallet/connect">Use a different card</Link> : null}</p>
         )}
         <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>
           Your limits ({limits.level === "NEW" ? "new account" : "trusted"}): instant {formatCents(limits.instantPerDayCents)}/day · weekly {formatCents(limits.weeklyPayoutCents)}.

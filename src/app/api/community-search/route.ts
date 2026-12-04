@@ -39,6 +39,14 @@ export async function GET(request: Request) {
       take: 80,
     });
 
+    // Imported communities (colleges, ZIP areas) start with no subgroups: give them "General" on first find.
+    const bare = rows.filter((r) => r.subgroups.length === 0);
+    if (bare.length) {
+      await db.subgroup.createMany({ data: bare.map((r) => ({ communityId: r.id, name: "General" })), skipDuplicates: true });
+      const made = await db.subgroup.findMany({ where: { communityId: { in: bare.map((r) => r.id) }, name: "General" }, select: { id: true, name: true, communityId: true } });
+      for (const r of bare) r.subgroups = made.filter((m) => m.communityId === r.id).map(({ id, name }) => ({ id, name }));
+    }
+
     const lower = q.toLowerCase();
     const score = (r: (typeof rows)[number]) => {
       const name = r.name.toLowerCase();

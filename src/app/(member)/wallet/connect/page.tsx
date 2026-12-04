@@ -25,7 +25,7 @@ export default async function ConnectPaymentPage({ searchParams }: { searchParam
       {!welcome && <Link href="/wallet" className="back">‹ Earnings</Link>}
       <h1>{welcome ? "You're verified! One more step" : "Payment account"}</h1>
       <p className="muted">
-        Connect a <b>debit card</b> or <b>bank account</b>. It&apos;s how you pay for orders <i>and</i> how you get paid for runs.
+        Save a <b>debit or credit card</b> (or bank) to pay for orders, and a <b>debit card</b> to get paid for runs — runner earnings always go to a debit card.
         You can browse without one, but you need it to order or accept runs.
       </p>
 
@@ -40,7 +40,7 @@ export default async function ConnectPaymentPage({ searchParams }: { searchParam
         <div className="card">
           <div className="row between"><span className="muted">Pay with</span><b>{me.paymentMethodLabel}</b></div>
           <div className="row between" style={{ marginTop: 6 }}><span className="muted">Get paid to</span><b>{me.payoutLabel}</b></div>
-          <div className="row between" style={{ marginTop: 6 }}><span className="muted">Instant cash out</span><b>{me.instantPayoutsEnabled ? "Available" : "Needs a debit card"}</b></div>
+          <div className="row between" style={{ marginTop: 6 }}><span className="muted">Instant cash out</span><b>{me.instantPayoutsEnabled ? "Available" : "Not offered by this card"}</b></div>
         </div>
       )}
 
@@ -51,11 +51,15 @@ export default async function ConnectPaymentPage({ searchParams }: { searchParam
           <ActionForm action={connectTestPaymentAction} hidden={safeNext ? { next: safeNext } : undefined} className="stack">
             <label className="choice">
               <input type="radio" name="method" value="CARD" defaultChecked />
-              <span><b>Debit card</b> · Visa debit •••• 4242 (test)<br /><small className="muted">Pay and get paid. Weekly payouts free, instant cash out available.</small></span>
+              <span><b>Debit card</b> · Visa debit •••• 4242 (test)<br /><small className="muted">Pay with it and get paid to it. Instant cash out available.</small></span>
+            </label>
+            <label className="choice">
+              <input type="radio" name="method" value="CREDIT" />
+              <span><b>Credit card</b> · Mastercard •••• 4444 (test)<br /><small className="muted">Pay with it. Earnings go to the test debit card.</small></span>
             </label>
             <label className="choice">
               <input type="radio" name="method" value="BANK" />
-              <span><b>Bank account</b> · Test Bank checking •••• 6789 (test)<br /><small className="muted">Pay and get paid. Free weekly payouts (no instant cash out).</small></span>
+              <span><b>Bank account</b> · Test Bank checking •••• 6789 (test)<br /><small className="muted">Pay with it. Earnings go to the test debit card.</small></span>
             </label>
             <Submit pendingText="Connecting…">{connected ? "Switch account" : "Connect"}</Submit>
           </ActionForm>
@@ -64,12 +68,13 @@ export default async function ConnectPaymentPage({ searchParams }: { searchParam
         <>
           <div className="card">
             <h3>1 · How you pay</h3>
+            <p className="muted" style={{ marginTop: 0 }}>Debit card, credit card, or bank account. Saved securely with Stripe for your next order.</p>
             {me.paymentMethodId && !saved ? <p className="muted">Saved: {me.paymentMethodLabel}. Add a new one below to replace it.</p> : null}
             <PaymentSetup publishableKey={stripePublishableKey()} returnUrl={`${origin}/api/payment/setup-return`} />
           </div>
           <div className="card">
             <h3>2 · How you get paid</h3>
-            <p className="muted" style={{ marginTop: 0 }}>Stripe verifies your identity and where to send your earnings (takes about 2 minutes).</p>
+            <p className="muted" style={{ marginTop: 0 }}>Stripe verifies your identity, then you add the <b>debit card</b> your earnings go to (about 2 minutes). Bank accounts can&apos;t receive runner pay.</p>
             {me.payoutsEnabled ? <p><b>✓ Payouts on</b> · {me.payoutLabel}</p> : null}
             <form action={startPayoutOnboardingAction}><button className="btn secondary">{me.payoutsEnabled ? "Update payout details" : "Set up payouts with Stripe"}</button></form>
           </div>

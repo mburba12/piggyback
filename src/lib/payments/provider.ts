@@ -71,6 +71,7 @@ class SimulatedPaymentProvider implements PaymentProvider {
 /** Test payment methods for the simulator — picked from a list, never typed in. */
 export const SIMULATED_METHODS = {
   CARD: { paymentMethodId: "pm_sim_debit_4242", type: "CARD" as const, label: "Visa debit •••• 4242 (test)", instant: true },
+  CREDIT: { paymentMethodId: "pm_sim_credit_4444", type: "CARD" as const, label: "Mastercard •••• 4444 (test)", instant: false },
   BANK: { paymentMethodId: "pm_sim_bank_6789", type: "BANK" as const, label: "Test Bank checking •••• 6789 (test)", instant: false },
 };
 

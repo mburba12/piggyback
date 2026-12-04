@@ -322,6 +322,19 @@ change.
      and invite links (/join/<code>, works signed out); the feed now puts them one tap away.
      Avatars get a color per person. The first tab is now called "Feed".
 
+115. **Sign in with username, email, or legal name** (one box). Email if it has "@", else
+     username, else legal name (case-insensitive). A legal name only works when exactly one member
+     has it; otherwise the member is told to use their username or email. Sign-up now requires
+     legal first and last name, a unique username (3–20 letters, numbers, dots, underscores),
+     and email. Older accounts without a username still sign in with email or name.
+116. **Cards and runner pay.** Members save a debit card, credit card, or bank account to pay
+     (Stripe keeps the numbers). Runner earnings go **only to a debit card**: a payout account
+     with just a bank doesn't count as set up, and every payout (weekly or instant) is sent to
+     the debit card on the runner's Stripe account. Needs the Stripe Connect setting that lets
+     Express accounts add debit cards.
+117. **Imported colleges get a "General" subgroup** on first search (and from the import script),
+     so they show up in sign-up. Before this, the 2,312 imported schools couldn't be picked.
+
 ## Not done / needs you
 
 * **Run `prisma/sql/2026-12-03-holds-gps-receipts-admin.sql`, then

@@ -46,6 +46,12 @@ async function main() {
     created += res.count;
     console.log(`  ${Math.min(i + 500, colleges.length)}/${colleges.length}`);
   }
+  // Every community needs a "General" subgroup so members can join it.
+  const bare = await prisma.community.findMany({ where: { slug: { in: colleges.map((c) => c.slug) }, subgroups: { none: {} } }, select: { id: true } });
+  for (let i = 0; i < bare.length; i += 1000) {
+    await prisma.subgroup.createMany({ data: bare.slice(i, i + 1000).map((c) => ({ communityId: c.id, name: "General" })), skipDuplicates: true });
+  }
+  console.log(`Added a General subgroup to ${bare.length} communities.`);
   console.log(`Created ${created} new communities (${colleges.length - created} already existed).`);
 }
 
