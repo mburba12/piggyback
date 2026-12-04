@@ -423,3 +423,17 @@ change.
 ## 129. Store apps open to a plain login
 - The App Store / Google Play builds (the native shell from decision 1) start at /home, so signed-out users see only the login screen, never the marketing homepage. The installed web app already does this (start_url /home).
 - When the shell is built: if / is opened inside the app (the shell marks its requests, or display-mode is standalone), send it to /login instead of showing the homepage and its store badges. Not built yet; how the app is detected depends on the shell chosen (Capacitor or Expo).
+
+## 130. Store apps are a Capacitor shell around the live site
+- iOS and Android projects live in `android/` and `ios/`, built with Capacitor 9 from `capacitor.config.ts`. App ID `com.piggybackdelivery.app`, name "Piggyback".
+- The app opens on `https://piggybackdeliveryapp.com/welcome` (logo and a Log in button; signed-in people go to /home) (override with `CAP_SERVER_URL` for test builds), so web deploys update the apps without resubmitting. A bundled offline page covers no-connection and blocked-network cases.
+- The app adds `PiggybackApp` to its user agent; `/` redirects those requests to `/welcome`, which completes decision 129.
+- Permissions: camera (QR handoff, receipts), photos (screenshots), location while running a trip.
+- Not done yet: push notifications (needed for Apple's 4.2 review), signing keys, store listings. Steps in `native/README.md`.
+
+## 131. Push notifications in the store apps
+- Every `notify()` also pushes to the member's phones: Android through Firebase Cloud Messaging (HTTP v1), iPhone straight through Apple's push service (.p8 key). No third-party push service.
+- Phones are stored in a new `PushDevice` table (`prisma/sql/2026-12-05-push-devices.sql`); a token belongs to whoever signed in last on that phone, and tokens the stores report as uninstalled are deleted.
+- The app asks for permission after sign-in, never on the welcome screen. Tapping a notification opens its page.
+- Off until `FIREBASE_SERVICE_ACCOUNT` / `APNS_*` are set. Setup steps in `native/README.md`.
+- Known gap: signing out doesn't unregister the phone, so the last account keeps getting its pushes there until someone else signs in on it.

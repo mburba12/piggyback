@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Piggyback</string>
+    <string name="title_activity_main">Piggyback</string>
+    <string name="package_name">com.piggybackdelivery.app</string>
+    <string name="custom_url_scheme">com.piggybackdelivery.app</string>
+</resources>

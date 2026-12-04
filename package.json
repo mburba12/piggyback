@@ -15,10 +15,16 @@
     "import-zips": "tsx scripts/import-zips.ts",
     "import-colleges": "tsx scripts/import-colleges.ts",
     "admin:create": "tsx --env-file-if-exists=.env scripts/create-admin.ts",
-    "check-college-domains": "node scripts/check-college-domains.mjs"
+    "check-college-domains": "node scripts/check-college-domains.mjs",
+    "test:unit": "vitest run --config vitest.unit.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "latest",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/push-notifications": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
     "@prisma/client": "^6.16.0",
     "@stripe/stripe-js": "^10.4.0",
     "bcryptjs": "^2.4.3",
@@ -35,6 +41,10 @@
     "zod": "^3.25.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
     "@types/bcryptjs": "^2.4.6",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^22.0.0",
