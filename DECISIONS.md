@@ -359,6 +359,12 @@ change.
      Only an admin can change a saved date. Stripe also checks age during payout setup.
      Needs `prisma/sql/2026-12-05-driver-birthdate.sql` run on Neon **before** deploying.
 
+123. **Blush minimal look** (template C, calm palette 4, chosen by you): white background, soft
+     gray rounded tiles, pink (#d65a76) only for buttons and highlights, pill buttons, with a
+     matching dark mode. Home opens with "Hey <name>", your balance, a big card for the next run
+     you can join, and two tiles (newest request, latest finished run or your groups) above the
+     feed. Profile button renamed "Change community or group".
+
 ## Not done / needs you
 
 * **Run `prisma/sql/2026-12-03-holds-gps-receipts-admin.sql`, then
