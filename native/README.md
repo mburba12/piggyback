@@ -71,3 +71,12 @@ Redeploy Vercel after adding the variables.
 (same welcome screen, login and feed). Add `-Local` for the dev server, `-Url https://piggyback-jmsz.vercel.app`
 when a network blocks the domain, or `-Android` for an Android phone shape. It keeps its own sign-in.
 Push notifications, the camera prompt and native back-button behavior need a real phone.
+
+## Android test file from the cloud
+
+GitHub builds an installable test app (`Piggyback-test.apk`) whenever the app shell changes on main,
+or by hand under **Actions → Android test build → Run workflow** (you can point it at another site there).
+Get it from the repository's **Releases → Android test build** on the phone, open it, and allow
+"install unknown apps" when Android asks. It's a debug build for testing, not the Play Store file.
+Add the Firebase file as a repository secret named `GOOGLE_SERVICES_JSON` (Settings → Secrets → Actions)
+to include push notifications; without it push is simply off.
