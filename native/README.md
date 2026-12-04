@@ -64,3 +64,10 @@ Push stays off until the keys below are set, and nothing else breaks without the
 3. In Xcode: target App → Signing & Capabilities → + Capability → Push Notifications.
 
 Redeploy Vercel after adding the variables.
+
+## Try the app on a computer
+
+`.\scripts\Open-AppPreview.ps1` opens a phone-sized app window that the site treats as the store app
+(same welcome screen, login and feed). Add `-Local` for the dev server, `-Url https://piggyback-jmsz.vercel.app`
+when a network blocks the domain, or `-Android` for an Android phone shape. It keeps its own sign-in.
+Push notifications, the camera prompt and native back-button behavior need a real phone.
