@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { TabBar } from "@/components/TabBar";
 import { ShrinkImages } from "@/components/ShrinkImages";
+import { NativePush } from "@/components/NativePush";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { accountType } from "@/lib/account";
@@ -15,6 +16,7 @@ export default async function MemberLayout({ children }: { children: React.React
   return (
     <div className="shell">
       <ShrinkImages />
+      <NativePush />
       <TabBar unread={unread} name={me.name} community={me.membership.community.name} isAdmin={me.role === "ADMIN"} />
       <div className="app">
         {browser && (

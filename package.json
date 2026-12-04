@@ -15,7 +15,8 @@
     "import-zips": "tsx scripts/import-zips.ts",
     "import-colleges": "tsx scripts/import-colleges.ts",
     "admin:create": "tsx --env-file-if-exists=.env scripts/create-admin.ts",
-    "check-college-domains": "node scripts/check-college-domains.mjs"
+    "check-college-domains": "node scripts/check-college-domains.mjs",
+    "test:unit": "vitest run --config vitest.unit.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "latest",

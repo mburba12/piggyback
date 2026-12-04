@@ -21,6 +21,7 @@ const config: CapacitorConfig = {
   backgroundColor: "#fcf2d1",
   plugins: {
     SplashScreen: { launchShowDuration: 800, backgroundColor: "#fcf2d1", showSpinner: false },
+    PushNotifications: { presentationOptions: ["badge", "sound", "alert"] },
   },
   ios: { contentInset: "automatic" },
   android: { allowMixedContent: false },

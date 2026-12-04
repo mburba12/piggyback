@@ -40,3 +40,27 @@ Test against another server: `CAP_SERVER_URL=https://piggyback-jmsz.vercel.app n
   the first iOS submission: push notifications for trip/order updates is the planned one.
 - Swap the homepage store badges' placeholder links (`src/lib/app-links.ts`) for the real listings.
 - Bump the version (Android `versionCode`/`versionName` in `android/app/build.gradle`, iOS in Xcode) for each upload.
+
+## Push notifications (decision 131)
+
+Every in-app notification (`notify()`) is also pushed to the member's phones. The app asks for
+permission after sign-in and sends its token to `/api/push/register`. Tapping a notification opens its page.
+Push stays off until the keys below are set, and nothing else breaks without them.
+
+**Database:** run `prisma/sql/2026-12-05-push-devices.sql` in the Neon SQL Editor once.
+
+**Android (Firebase, free):**
+1. console.firebase.google.com → Add project → Add app → Android, package `com.piggybackdelivery.app`.
+2. Download `google-services.json` into `android/app/`. **Required before any Android build that's
+   handed out** — without it the app crashes when it asks for notification permission.
+3. Project settings → Service accounts → Generate new private key. Put the whole JSON, on one line,
+   in Vercel as `FIREBASE_SERVICE_ACCOUNT`.
+
+**iPhone (Apple developer account):**
+1. developer.apple.com → Keys → + → enable Apple Push Notifications service → download `AuthKey_XXXX.p8`
+   (only downloadable once; keep it safe).
+2. Vercel: `APNS_KEY` (file contents), `APNS_KEY_ID` (the key's ID), `APNS_TEAM_ID` (top right of the
+   developer account). `APNS_SANDBOX=1` only while testing builds run from Xcode.
+3. In Xcode: target App → Signing & Capabilities → + Capability → Push Notifications.
+
+Redeploy Vercel after adding the variables.

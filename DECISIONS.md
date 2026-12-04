@@ -430,3 +430,10 @@ change.
 - The app adds `PiggybackApp` to its user agent; `/` redirects those requests to `/welcome`, which completes decision 129.
 - Permissions: camera (QR handoff, receipts), photos (screenshots), location while running a trip.
 - Not done yet: push notifications (needed for Apple's 4.2 review), signing keys, store listings. Steps in `native/README.md`.
+
+## 131. Push notifications in the store apps
+- Every `notify()` also pushes to the member's phones: Android through Firebase Cloud Messaging (HTTP v1), iPhone straight through Apple's push service (.p8 key). No third-party push service.
+- Phones are stored in a new `PushDevice` table (`prisma/sql/2026-12-05-push-devices.sql`); a token belongs to whoever signed in last on that phone, and tokens the stores report as uninstalled are deleted.
+- The app asks for permission after sign-in, never on the welcome screen. Tapping a notification opens its page.
+- Off until `FIREBASE_SERVICE_ACCOUNT` / `APNS_*` are set. Setup steps in `native/README.md`.
+- Known gap: signing out doesn't unregister the phone, so the last account keeps getting its pushes there until someone else signs in on it.

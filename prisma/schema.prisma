@@ -82,6 +82,7 @@ model User {
   reportsFiled          Report[]           @relation("ReportFiler")
   reportsAgainst        Report[]           @relation("ReportSubject")
   notifications         Notification[]
+  pushDevices           PushDevice[]
   groupsOwned           Group[]            @relation("GroupOwner")
   groupMemberships      GroupMember[]
   verificationCodes     VerificationCode[]
@@ -377,6 +378,19 @@ model Notification {
   createdAt DateTime @default(now())
 
   @@index([userId, read])
+}
+
+/** A phone running the store app that can get push notifications (decision 131). */
+model PushDevice {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique // FCM registration token (Android) or APNs device token (iOS)
+  platform  String // android | ios
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }
 
 // ───────────── accounts & security ─────────────
