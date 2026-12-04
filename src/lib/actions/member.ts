@@ -88,7 +88,7 @@ export async function createTripAction(_: FormState, fd: FormData): Promise<Form
         runnerFeeCents: kind === "STORE" ? storeRunnerFeeCents(1) : quoteRestaurant(false).runnerFeeCents,
       },
     });
-    revalidatePath("/");
+    revalidatePath("/home");
     redirect(`/trips/${trip.id}`);
   } catch (e) {
     return fail(e);
@@ -102,7 +102,7 @@ export async function cancelTripAction(tripId: string) {
   } catch {
     return;
   }
-  revalidatePath("/");
+  revalidatePath("/home");
   redirect("/activity");
 }
 

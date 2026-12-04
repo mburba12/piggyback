@@ -82,7 +82,7 @@ export default async function ConnectPaymentPage({ searchParams }: { searchParam
       )}
 
       {welcome && !connected && (
-        <p style={{ textAlign: "center" }}><Link href="/" className="muted">Skip for now — just browse</Link></p>
+        <p style={{ textAlign: "center" }}><Link href="/home" className="muted">Skip for now — just browse</Link></p>
       )}
       {connected && safeNext && <Link href={safeNext} className="btn">Continue</Link>}
     </div>

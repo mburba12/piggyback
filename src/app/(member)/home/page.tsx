@@ -178,9 +178,9 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ k
       </div>
 
       <div className="seg">
-        <Link href="/" className={!filter ? "on" : ""}>Everything</Link>
-        <Link href="/?kind=STORE" className={filter === "STORE" ? "on" : ""}>Stores</Link>
-        <Link href="/?kind=RESTAURANT" className={filter === "RESTAURANT" ? "on" : ""}>Food</Link>
+        <Link href="/home" className={!filter ? "on" : ""}>Everything</Link>
+        <Link href="/home?kind=STORE" className={filter === "STORE" ? "on" : ""}>Stores</Link>
+        <Link href="/home?kind=RESTAURANT" className={filter === "RESTAURANT" ? "on" : ""}>Food</Link>
       </div>
 
       {posts.length === 0 && !hero && (

@@ -26,7 +26,7 @@ const ICON = {
  */
 export function TabBar({ unread, name, community, isAdmin }: { unread: number; name?: string; community?: string; isAdmin?: boolean }) {
   const path = usePathname();
-  const is = (p: string) => (p === "/" ? path === "/" || path.startsWith("/trips") : path.startsWith(p));
+  const is = (p: string) => (p === "/home" ? path === "/home" || path.startsWith("/trips") : path.startsWith(p));
   return (
     <div className="tabs">
       <div className="side-brand">
@@ -37,7 +37,7 @@ export function TabBar({ unread, name, community, isAdmin }: { unread: number; n
         </div>
       </div>
       <nav>
-        <Link href="/" className={is("/") ? "active" : ""}>
+        <Link href="/home" className={is("/home") ? "active" : ""}>
           <Icon d={ICON.trips} />
           Feed
         </Link>

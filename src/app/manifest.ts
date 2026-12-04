@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Piggyback",
     short_name: "Piggyback",
     description: "Piggyback on trips already happening.",
-    start_url: "/",
+    start_url: "/home",
     display: "standalone",
     orientation: "portrait",
     background_color: "#fbf3e4",

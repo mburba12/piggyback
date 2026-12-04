@@ -101,7 +101,7 @@ export async function signupAction(_: FormState, fd: FormData): Promise<FormStat
 export async function verifyEmailAction(_: FormState, fd: FormData): Promise<FormState> {
   const user = await currentUser();
   if (!user) redirect("/login");
-  if (user.emailVerified) redirect("/");
+  if (user.emailVerified) redirect("/home");
   try {
     await consumeCode(user.id, "VERIFY_EMAIL", str(fd, "code"));
   } catch (e) {
@@ -141,7 +141,7 @@ export async function loginAction(_: FormState, fd: FormData): Promise<FormState
   await startSession(user.id);
   const next = safeNext(str(fd, "next"));
   if (!user.emailVerified) redirect(next ? `/verify-email?next=${encodeURIComponent(next)}` : "/verify-email");
-  redirect(next || (user.role === "ADMIN" && !fd.get("asMember") ? "/admin" : "/"));
+  redirect(next || (user.role === "ADMIN" && !fd.get("asMember") ? "/admin" : "/home"));
 }
 
 export async function logoutAction() {
@@ -198,7 +198,7 @@ export async function resetPasswordAction(_: FormState, fd: FormData): Promise<F
   await rememberDemoCode("RESET_PASSWORD", null);
   await sendEmail(user.email, "Your Piggyback password was reset", "Your password was just reset and all other devices were signed out. If this wasn't you, contact support right away.").catch(() => {});
   await startSession(user.id);
-  redirect("/");
+  redirect("/home");
 }
 
 // ───────── signed-in security settings ─────────

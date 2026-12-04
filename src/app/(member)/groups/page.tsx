@@ -22,7 +22,7 @@ export default async function GroupsPage() {
 
   return (
     <div className="screen">
-      <Link href="/" className="back">‹ Trips</Link>
+      <Link href="/home" className="back">‹ Trips</Link>
       <div className="topbar">
         <div>
           <div className="sub">{me.membership.community.name}</div>

@@ -47,7 +47,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             {href === "/admin/review" && queue > 0 && <span className="pill warn" style={{ marginLeft: 6 }}>{queue}</span>}
           </Link>
         ))}
-        <Link href="/" style={{ marginTop: 12 }}>← Member app</Link>
+        <Link href="/home" style={{ marginTop: 12 }}>← Member app</Link>
       </aside>
       <main>{children}</main>
     </div>

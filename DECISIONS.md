@@ -412,3 +412,10 @@ change.
 
 ## 127. "Open on your phone" only on a local computer
 - The /phone QR handoff only works when Piggyback runs on a computer on the same Wi-Fi. It is hidden on the deployed site (VERCEL set) and for visitors already on a phone; /phone redirects to /login there. It also kept the demo password off the live site.
+
+## 128. Public homepage at /, member feed at /home
+- Signed-out visitors at / get the marketing homepage (template L of 13 drafts: big type, scrolling errands, how it works, both price tiers, runner earnings, safety, limits). Signed-in members are redirected to /home, the feed that used to live at /.
+- Links, redirects, the tab bar, revalidation and the installed app's start page now point to /home. /legal's back link still goes to /.
+- Log in opens the site's /login. Only the App Store / Google Play badges link to downloads (placeholder URLs in src/lib/app-links.ts; badge art is a lookalike to swap for the official art before launch).
+- Corner light/dark toggle saves the same pb-theme setting as the in-app Display mode.
+- Age stays 18+ for everyone, not just runners (in-person handoffs, payments and contracts, minors' privacy rules).
