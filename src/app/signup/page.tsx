@@ -22,7 +22,8 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
         </div>
         {inviteGroup && <div className="alert info">Create your account to join <b>{inviteGroup.name}</b>.</div>}
         <ActionForm action={signupAction} hidden={next ? { next } : undefined}>
-          <label className="field"><span>Name</span><input name="name" autoComplete="name" required /></label>
+          <label className="field"><span>Legal name (first and last)</span><input name="name" autoComplete="name" placeholder="Sam Lee" required /></label>
+          <label className="field"><span>Username</span><input name="username" autoComplete="username" autoCapitalize="none" placeholder="sam.lee" pattern="[A-Za-z0-9._]{3,20}" title="3–20 letters, numbers, dots, or underscores" required /></label>
           <label className="field"><span>Email</span><input name="email" type="email" autoComplete="email" inputMode="email" required /></label>
           <label className="field"><span>Password</span><input name="password" type="password" autoComplete="new-password" minLength={8} required /></label>
           <label className="field">

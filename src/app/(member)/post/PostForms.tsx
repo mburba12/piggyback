@@ -44,7 +44,7 @@ export function PostForms({ initial, stores, restaurants, community, groups, ini
       {!canTransact ? (
         <div className="card">
           <h3>Connect your payment account first</h3>
-          <p className="muted">You&apos;re browsing. To {mode === "trip" ? "run trips and get paid" : "order"}, connect a debit card or bank account — it&apos;s how you pay and how you get paid. Piggyback never sees your card or bank numbers.</p>
+          <p className="muted">You&apos;re browsing. To {mode === "trip" ? "run trips and get paid" : "order"}, add a card to pay with (debit or credit) and a debit card to get paid to. Piggyback never sees your card or bank numbers.</p>
           <a href="/wallet/connect" className="btn">Connect payment account</a>
         </div>
       ) : mode === "trip" ? (

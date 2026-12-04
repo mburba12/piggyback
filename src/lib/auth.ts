@@ -92,17 +92,37 @@ export class LoginError extends Error {}
 
 let dummyHash: Promise<string> | null = null;
 
+/**
+ * Finds the account for a sign-in: email (has "@"), else username, else legal name.
+ * A legal name is only used when exactly one member has it; otherwise "AMBIGUOUS".
+ */
+async function findLoginUser(raw: string) {
+  const id = raw.toLowerCase();
+  if (id.includes("@")) return db.user.findUnique({ where: { email: id } });
+  const byUsername = await db.user.findUnique({ where: { username: id.replace(/^@/, "") } });
+  if (byUsername) return byUsername;
+  if (!raw.includes(" ")) return null; // a legal name has a first and last name
+  const byName = await db.user.findMany({ where: { name: { equals: raw, mode: "insensitive" } }, take: 2 });
+  if (byName.length > 1) return "AMBIGUOUS" as const;
+  return byName[0] ?? null;
+}
+
 /** Checks the password with lockout. Returns the user on success. */
 export async function attemptLogin(login: string, password: string) {
-  const id = login.trim().toLowerCase();
+  const raw = login.trim().replace(/\s+/g, " ");
+  const id = raw.toLowerCase();
   const email = id;
-  // Email, or a staff username (no "@").
-  const user = id.includes("@") ? await db.user.findUnique({ where: { email: id } }) : await db.user.findUnique({ where: { username: id } });
+  const user = await findLoginUser(raw);
+  if (user === "AMBIGUOUS") {
+    dummyHash ??= hashPassword(randomBytes(12).toString("hex"));
+    await verifyPassword(password, await dummyHash);
+    throw new LoginError("More than one member has that name. Sign in with your username or email instead.");
+  }
   if (!user) {
     dummyHash ??= hashPassword(randomBytes(12).toString("hex"));
     await verifyPassword(password, await dummyHash); // same timing as a real check
     await audit("LOGIN_FAILED", { detail: `Unknown email ${email.slice(0, 80)}` });
-    throw new LoginError("Wrong email or password");
+    throw new LoginError("Wrong sign-in or password");
   }
   if (user.lockedUntil && user.lockedUntil > new Date()) {
     const mins = Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60_000);
@@ -113,7 +133,7 @@ export async function attemptLogin(login: string, password: string) {
     const lock = failed >= MAX_FAILED_LOGINS;
     await db.user.update({ where: { id: user.id }, data: lock ? { failedLogins: 0, lockedUntil: new Date(Date.now() + LOCKOUT_MINUTES * 60_000) } : { failedLogins: failed } });
     await audit(lock ? "LOCKED_OUT" : "LOGIN_FAILED", { userId: user.id, detail: lock ? `Locked for ${LOCKOUT_MINUTES} min after ${MAX_FAILED_LOGINS} wrong passwords` : `Wrong password (${failed}/${MAX_FAILED_LOGINS})` });
-    throw new LoginError(lock ? `Too many wrong passwords. This account is locked for ${LOCKOUT_MINUTES} minutes — or reset your password.` : "Wrong email or password");
+    throw new LoginError(lock ? `Too many wrong passwords. This account is locked for ${LOCKOUT_MINUTES} minutes — or reset your password.` : "Wrong sign-in or password");
   }
   await db.user.update({
     where: { id: user.id },
