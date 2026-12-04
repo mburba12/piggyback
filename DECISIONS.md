@@ -315,6 +315,13 @@ change.
      never changes or duplicates an existing community. NJCAA-only private junior colleges are not
      included (not asked for).
 
+114. **Home is a social feed** (style 11, chosen by you): posts for runs people are going on
+     ("Jordan is going to Target", Join run, who joined), paid requests ("Ava needs Advil"), and
+     runs finished in the last 48 hours. Newest first. Your open orders sit in a strip on top, and
+     your groups (plus "+ New group") in a strip below it. Groups already supported public/private
+     and invite links (/join/<code>, works signed out); the feed now puts them one tap away.
+     Avatars get a color per person. The first tab is now called "Feed".
+
 ## Not done / needs you
 
 * **Run `prisma/sql/2026-12-03-holds-gps-receipts-admin.sql`, then

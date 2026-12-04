@@ -270,3 +270,24 @@ label.choice:has(input:checked) { border-color: var(--brand); background: var(--
   .shell .browser-banner { margin-top: 16px; }
   .shell .screen { padding-top: 24px; }
 }
+
+/* ── Social feed (home) ─────────────────────────────────────────── */
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feed-logo { width: 40px; height: 40px; border-radius: 12px; flex: none; }
+.composer { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px 6px 6px; margin-bottom: 12px; color: var(--muted); font-size: 15px; }
+.mine { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 12px; padding: 0 16px; scrollbar-width: none; }
+.mine-chip { flex: none; width: 230px; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 0 14px 14px 0; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.groups-strip { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 12px; padding: 0 16px; scrollbar-width: none; }
+.group-chip { flex: none; padding: 7px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.group-chip.new { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.post { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 10px; }
+.post header { display: flex; gap: 10px; align-items: flex-start; }
+.post header .avatar { width: 40px; height: 40px; }
+.post-note { margin: 10px 0 0; padding: 10px 12px; background: var(--bg); border-radius: 12px; font-size: 15px; }
+.post-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.post footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.post.done { padding: 10px 14px; background: transparent; border-style: dashed; }
+.post.done header { align-items: center; }
+.stack-av { display: flex; }
+.stack-av .avatar { width: 26px; height: 26px; font-size: 11px; border: 2px solid var(--card); }
+.stack-av .avatar + .avatar { margin-left: -9px; }

@@ -12,7 +12,10 @@ export function DestLogo({ name }: { name: string }) {
 
 export function Avatar({ name, lg }: { name: string; lg?: boolean }) {
   const initials = name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-  return <div className={`avatar${lg ? " lg" : ""}`} aria-hidden>{initials}</div>;
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const hue = h % 360;
+  return <div className={`avatar${lg ? " lg" : ""}`} style={{ background: `hsl(${hue} 70% 88%)`, color: `hsl(${hue} 55% 28%)` }} aria-hidden>{initials}</div>;
 }
 
 export function RatingBadge({ avg, count }: { avg: number | null; count: number }) {
