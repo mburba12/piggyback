@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { formatCents } from "@/lib/pricing";
 import { accountType, activeOrderCount, activeRunCount, limitsFor, TRUST_RULES } from "@/lib/account";
 import { ActionForm, Submit } from "@/components/ActionForm";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { changePasswordAction, confirmEmailChangeAction, demoCodeFor, requestEmailChangeAction, signOutEverywhereAction, unblockUserAction } from "@/lib/actions/account";
 
 const AUDIT_LABEL: Record<string, string> = {
@@ -44,6 +45,13 @@ export default async function SettingsPage() {
         <div className="row between"><span className="muted">Payment account</span><b>{me.paymentMethodLabel ?? "Not connected"}</b></div>
         <div className="row between" style={{ marginTop: 6 }}><span className="muted">Payouts to</span><b>{me.payoutLabel ?? "—"}</b></div>
         <Link href="/wallet/connect" className="btn secondary" style={{ marginTop: 10 }}>Manage payment account</Link>
+      </div>
+
+      <h2>Display</h2>
+      <div className="card stack">
+        <b>Display mode</b>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Auto matches your phone or computer setting.</p>
+        <ThemeSwitch />
       </div>
 
       <h2>Security</h2>
@@ -90,6 +98,9 @@ export default async function SettingsPage() {
           <p className="muted" style={{ fontSize: 12 }}>See something you don&apos;t recognize? Change your password and sign out everywhere.</p>
         </div>
       </details>
+
+      <h2>Legal</h2>
+      <div className="card"><Link href="/legal">Terms, Privacy Policy, and all policies ›</Link></div>
 
       <h2>Blocked members</h2>
       {blocks.length === 0 ? (

@@ -143,7 +143,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <table className="money"><tbody>
             <tr><td>Driver fee</td><td>{formatCents(order.runnerFeeCents)}</td></tr>
             {store && <tr><td className="muted">Store purchase (paid by Piggyback card)</td><td className="muted">{formatCents(order.actualSpendCents ?? 0)}</td></tr>}
-            <tr className="total"><td>{s === "COMPLETED" ? "Added to your earnings" : "You'll earn"}</td><td>{formatCents(order.runnerFeeCents)}</td></tr>
+            <tr className="total"><td>{s === "COMPLETED" ? "Added to your Piggybank" : "You'll earn"}</td><td>{formatCents(order.runnerFeeCents)}</td></tr>
           </tbody></table>
         ) : (
           <>

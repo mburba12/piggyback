@@ -60,7 +60,7 @@ export function TabBar({ unread, name, community, isAdmin }: { unread: number; n
         </Link>
         <Link href="/wallet" className={`side-only ${is("/wallet") ? "active" : ""}`}>
           <Icon d={ICON.wallet} />
-          Earnings
+          Piggybank
         </Link>
         <Link href="/settings" className={`side-only ${is("/settings") ? "active" : ""}`}>
           <Icon d={ICON.settings} />

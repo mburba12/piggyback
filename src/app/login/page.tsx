@@ -28,6 +28,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <p className="muted" style={{ textAlign: "center", marginTop: 8 }}>
           <Link href="/phone" style={{ color: "var(--brand)" }}>📱 Open on your phone</Link>
         </p>
+        <p className="legal-footer"><Link href="/legal/terms">Terms</Link> · <Link href="/legal/privacy">Privacy</Link> · <Link href="/legal">All policies</Link></p>
       </div>
     </div>
   );

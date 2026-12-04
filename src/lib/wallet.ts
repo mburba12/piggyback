@@ -218,3 +218,20 @@ export async function runWeeklyPayouts(weekKey: string) {
   }
   return { paid, review, skipped };
 }
+
+/**
+ * Driver earnings per calendar year (UTC): earnings minus dispute reversals; payouts and fees aren't
+ * earnings. Always includes the current year. Newest year first.
+ */
+export async function earningsByYear(userId: string, now = new Date()): Promise<{ year: number; cents: number; orders: number }[]> {
+  const entries = await db.walletEntry.findMany({ where: { userId, type: { in: ["EARNING", "REVERSAL"] } }, select: { type: true, amountCents: true, createdAt: true } });
+  const by = new Map<number, { cents: number; orders: number }>([[now.getUTCFullYear(), { cents: 0, orders: 0 }]]);
+  for (const e of entries) {
+    const y = e.createdAt.getUTCFullYear();
+    const row = by.get(y) ?? { cents: 0, orders: 0 };
+    row.cents += e.amountCents;
+    if (e.type === "EARNING") row.orders += 1;
+    by.set(y, row);
+  }
+  return [...by.entries()].map(([year, r]) => ({ year, ...r })).sort((a, b) => b.year - a.year);
+}
