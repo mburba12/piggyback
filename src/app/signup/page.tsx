@@ -30,12 +30,14 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
             <span>Your school or community</span>
             <CommunitySearch initial={initial} />
           </label>
+          <label className="check"><input type="checkbox" name="agree" required /> <span>I&apos;m 18 or older and agree to the <Link href="/legal/terms" target="_blank">Terms of Service</Link> (including arbitration) and <Link href="/legal/privacy" target="_blank">Privacy Policy</Link>.</span></label>
           <p className="muted" style={{ fontSize: 12 }}>We&apos;ll email you a 6-digit code to verify your account. You&apos;ll mostly see members from your own community.</p>
           <Submit pendingText="Creating…">Create account</Submit>
         </ActionForm>
         <p className="muted" style={{ textAlign: "center", marginTop: 16 }}>
           Already a member? <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} style={{ color: "var(--brand)", fontWeight: 600 }}>Sign in</Link>
         </p>
+        <p className="legal-footer"><Link href="/legal/terms">Terms</Link> · <Link href="/legal/privacy">Privacy</Link> · <Link href="/legal">All policies</Link></p>
       </div>
     </div>
   );

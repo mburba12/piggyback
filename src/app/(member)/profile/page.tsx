@@ -15,7 +15,7 @@ export default async function MyProfile() {
       <ProfileView userId={me.id} />
       <Link href="/wallet" className="card tap row between" style={{ display: "flex" }}>
         <div>
-          <b>Earnings</b>
+          <b>Piggybank</b>
           <div className="muted">{formatCents(b.availableCents)} available · {formatCents(b.pendingCents)} pending</div>
         </div>
         <span className="muted">›</span>

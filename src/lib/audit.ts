@@ -8,6 +8,8 @@ import { db } from "./db";
 export type AuditAction =
   | "SIGNUP"
   | "DRIVER_BIRTHDATE"
+  | "TERMS_ACCEPTED"
+  | "DRIVER_AGREEMENT_ACCEPTED"
   | "EMAIL_VERIFIED"
   | "LOGIN"
   | "LOGIN_FAILED"

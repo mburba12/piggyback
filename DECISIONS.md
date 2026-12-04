@@ -384,3 +384,13 @@ change.
   Postgres. Either bundle a portable Postgres or drop the installer.
 * **Anthropic API key**: without it, screenshot analysis is the offline heuristic.
 * Push notifications, App Store wrapper, legal (terms, payments compliance, campus approval).
+
+## 124. Legal documents, consent, Piggybank, display mode
+- Thirteen public policies at /legal (Terms, Privacy, Payments & Fees, Refunds, Driver Agreement, Prohibited Items, Community, Safety, Location, AI, Cookies, DMCA, Accessibility), as content files in src/lib/legal/content. Company facts live in one place (src/lib/legal/company.ts); bump LEGAL_VERSION when the text changes materially.
+- Everyone must be 18+ (not just drivers). Sign-up requires a checkbox; acceptance is recorded as a TERMS_ACCEPTED audit entry with the version (no schema change).
+- Drivers must accept the current Driver Agreement (independent contractor, own taxes) before posting a run or accepting a request; recorded as DRIVER_AGREEMENT_ACCEPTED with the version, so a new version asks again, including existing drivers.
+- Liability: capped at the greater of 6 months of fees or $100, with assumption of risk, member-dispute release (incl. Cal. Civ. Code § 1542 waiver), user indemnity, and a 1-year claim limit. Michigan law, AAA arbitration with a 30-day opt-out. Liability can't be removed entirely by law (fraud, gross negligence); the text says so to protect enforceability.
+- GPS points older than 90 days are purged by the daily cron unless an order on the trip has an open dispute (matches the Privacy Policy).
+- The balance/earnings screen is now "Piggybank": career earnings, this year, and any previous year (earnings minus dispute reversals, by UTC calendar year).
+- Light / Dark / Auto display switch in Settings, saved on the device (localStorage) and applied before paint.
+- Needs a lawyer's review before relying on it. The DMCA agent must be registered with the US Copyright Office.

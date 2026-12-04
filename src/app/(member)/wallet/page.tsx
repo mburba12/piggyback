@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatCents } from "@/lib/pricing";
-import { balances, INSTANT_FEE_MIN_CENTS, MIN_PAYOUT_CENTS, REVIEW_HOURS } from "@/lib/wallet";
+import { balances, earningsByYear, INSTANT_FEE_MIN_CENTS, MIN_PAYOUT_CENTS, REVIEW_HOURS } from "@/lib/wallet";
 import { accountType, limitsFor, TRUST_RULES } from "@/lib/account";
 import { ActionForm, Submit } from "@/components/ActionForm";
 import { cashOutAction } from "@/lib/actions/account";
@@ -18,11 +18,14 @@ const ENTRY_LABEL: Record<string, string> = {
 };
 const PAYOUT_LABEL: Record<string, string> = { PENDING_REVIEW: "In review", PROCESSING: "On its way", PAID: "Paid", FAILED: "Failed — returned", REJECTED: "Not approved — returned" };
 
-export default async function WalletPage({ searchParams }: { searchParams: Promise<{ connected?: string }> }) {
-  const { connected } = await searchParams;
+export default async function WalletPage({ searchParams }: { searchParams: Promise<{ connected?: string; year?: string }> }) {
+  const { connected, year } = await searchParams;
   const me = await requireMember();
   const b = await balances(me.id);
   const limits = await limitsFor(me.id);
+  const years = await earningsByYear(me.id);
+  const thisYear = years.find((y) => y.year === new Date().getUTCFullYear())!;
+  const picked = years.find((y) => String(y.year) === year) ?? thisYear;
   const [entries, payouts] = await Promise.all([
     db.walletEntry.findMany({ where: { userId: me.id }, orderBy: { createdAt: "desc" }, take: 30 }),
     db.payout.findMany({ where: { userId: me.id }, orderBy: { createdAt: "desc" }, take: 10 }),
@@ -34,7 +37,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
   return (
     <div className="screen">
       <Link href="/profile" className="back">‹ Me</Link>
-      <h1>Earnings</h1>
+      <h1>Piggybank</h1>
       {connected && <div className="alert ok">Payment account connected. You can order, run trips and get paid.</div>}
       {!verified && (
         <div className="alert info">
@@ -43,14 +46,33 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
       )}
 
       <div className="card wallet-hero">
-        <div className="muted">Available</div>
+        <div className="muted">In your Piggybank</div>
         <div className="big">{formatCents(b.availableCents)}</div>
         <div className="grid2" style={{ marginTop: 10 }}>
           <div><div className="muted">Pending</div><b>{formatCents(b.pendingCents)}</b>{b.onHoldCents > 0 && <div className="muted" style={{ fontSize: 12 }}>{formatCents(b.onHoldCents)} on hold (problem reported)</div>}</div>
-          <div><div className="muted">Lifetime earnings</div><b>{formatCents(b.lifetimeCents)}</b></div>
+          <div><div className="muted">Career earnings</div><b>{formatCents(b.lifetimeCents)}</b></div>
+          <div><div className="muted">Earned in {thisYear.year}</div><b>{formatCents(thisYear.cents)}</b></div>
           <div><div className="muted">Completed runs</div><b>{b.completedRuns}</b></div>
           <div><div className="muted">Next free payout</div><b>{friday}</b></div>
         </div>
+      </div>
+
+      <div className="card">
+        <div className="row between">
+          <h3 style={{ margin: 0 }}>Earnings by year</h3>
+          <b>{formatCents(picked.cents)}</b>
+        </div>
+        <div className="row" style={{ flexWrap: "wrap", gap: 6, margin: "10px 0" }}>
+          {years.map((y) => (
+            <Link key={y.year} href={y.year === thisYear.year ? "/wallet" : `/wallet?year=${y.year}`} className={`pill ${y.year === picked.year ? "ok" : ""}`}>{y.year}</Link>
+          ))}
+        </div>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+          {picked.orders} {picked.orders === 1 ? "order" : "orders"} in {picked.year}{picked.year === thisYear.year ? " so far" : ""}. Driver fees earned, minus any dispute adjustments; payouts and instant fees aren&apos;t included.
+        </p>
+        <p className="muted" style={{ marginBottom: 0, fontSize: 12 }}>
+          You&apos;re an independent contractor, and you&apos;re responsible for reporting these earnings and paying your own taxes. Stripe may send you a Form 1099. Piggyback doesn&apos;t withhold taxes.
+        </p>
       </div>
 
       <div className="card">

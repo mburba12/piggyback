@@ -1,5 +1,6 @@
 "use server";
 
+import { driverAgreementAccepted } from "@/lib/legal/consent";
 import { storeProblem } from "@/lib/rules";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -47,10 +48,11 @@ export async function joinCommunityAction(_: FormState, fd: FormData): Promise<F
 // ───────── trips & requests ─────────
 
 /** Drivers must be 18+: asks for a date of birth first, or refuses if under 18. */
-async function checkDriverAge(me: { birthDate: Date | null }, next: string): Promise<FormState | null> {
+async function checkDriverAge(me: { id: string; birthDate: Date | null }, next: string): Promise<FormState | null> {
   const problem = driverAgeProblem(me);
   if (problem === "NEEDS_BIRTHDATE") redirect(`/drive?next=${encodeURIComponent(next)}`);
   if (problem === "UNDER_18") return { error: UNDER_18_MESSAGE };
+  if (!(await driverAgreementAccepted(me.id))) redirect(`/drive?next=${encodeURIComponent(next)}`);
   return null;
 }
 

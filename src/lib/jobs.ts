@@ -33,6 +33,17 @@ export async function runDueJobs(now = new Date()) {
   if (now.getDay() === PAYOUT_WEEKDAY && now.getHours() >= PAYOUT_HOUR) {
     out.weekly = await once(`weekly-payouts:${day(now)}`, () => runWeeklyPayouts(day(now)));
   }
+  out.gpsPurged = await purgeOldTripLocations(now);
   if (now.getHours() >= 3) out.backup = await once(`backup:${day(now)}`, () => runBackup(now));
   return out;
+}
+
+/** Privacy Policy promise: trip GPS points are kept up to 90 days, longer only while an order on the trip has an open dispute. */
+export const GPS_RETENTION_DAYS = 90;
+export async function purgeOldTripLocations(now = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - GPS_RETENTION_DAYS * 86_400_000);
+  const { count } = await db.tripLocation.deleteMany({
+    where: { recordedAt: { lt: cutoff }, trip: { orders: { none: { disputes: { some: { status: "OPEN" } } } } } },
+  });
+  return count;
 }

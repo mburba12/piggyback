@@ -1,4 +1,6 @@
 "use server";
+import { LEGAL_VERSION } from "@/lib/legal/company";
+import { DRIVER_AGREEMENT_DETAIL, driverAgreementAccepted } from "@/lib/legal/consent";
 /**
  * Account & security actions: signup, email verification, sign-in with lockout, password reset
  * and change, email change, sign out everywhere, payment account connection, cash out, blocking.
@@ -55,6 +57,7 @@ export async function signupAction(_: FormState, fd: FormData): Promise<FormStat
     })
     .safeParse({ name: str(fd, "name"), username: str(fd, "username"), email: str(fd, "email"), password: String(fd.get("password") ?? ""), subgroupId: str(fd, "subgroupId") });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (fd.get("agree") !== "on") return { error: "Confirm you're 18 or older and agree to the Terms and Privacy Policy" };
   const pwProblem = passwordProblem(parsed.data.password);
   if (pwProblem) return { error: pwProblem };
   const subgroup = await db.subgroup.findUnique({ where: { id: parsed.data.subgroupId }, include: { community: true } });
@@ -77,6 +80,7 @@ export async function signupAction(_: FormState, fd: FormData): Promise<FormStat
     },
   });
   await audit("SIGNUP", { userId: user.id, detail: `${subgroup.community.name} — ${subgroup.name}` });
+  await audit("TERMS_ACCEPTED", { userId: user.id, detail: `Terms, Privacy Policy and policies v${LEGAL_VERSION}; confirmed 18+` });
   await checkSharedSource(user);
   try {
     const { demoCode } = await issueCode(user, "VERIFY_EMAIL");
@@ -341,13 +345,23 @@ export async function setBirthDateAction(_: FormState, fd: FormData): Promise<Fo
   const birth = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(`${raw}T00:00:00Z`) : null;
   if (!birth || Number.isNaN(birth.getTime()) || birth > new Date() || birth.getUTCFullYear() < 1900) return { error: "Enter your date of birth" };
   if (fd.get("confirm") !== "on") return { error: "Confirm that your date of birth is correct" };
+  if (fd.get("agree") !== "on") return { error: "Accept the Driver Agreement to drive" };
   const existing = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { birthDate: true } });
   if (!existing.birthDate) {
     await db.user.update({ where: { id: user.id }, data: { birthDate: birth } });
     await audit("DRIVER_BIRTHDATE", { userId: user.id, detail: `Age ${ageOn(birth)}` });
   }
+  if (!(await driverAgreementAccepted(user.id))) await audit("DRIVER_AGREEMENT_ACCEPTED", { userId: user.id, detail: DRIVER_AGREEMENT_DETAIL });
   const saved = existing.birthDate ?? birth;
   if (ageOn(saved) < DRIVER_MIN_AGE) return { error: UNDER_18_MESSAGE };
+  const next = str(fd, "next");
+  redirect(next && /^\/(?!\/)[\w\-/?=&.%]*$/.test(next) ? next : "/post?type=trip");
+}
+
+export async function acceptDriverAgreementAction(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  if (fd.get("agree") !== "on") return { error: "Accept the Driver Agreement to drive" };
+  if (!(await driverAgreementAccepted(user.id))) await audit("DRIVER_AGREEMENT_ACCEPTED", { userId: user.id, detail: DRIVER_AGREEMENT_DETAIL });
   const next = str(fd, "next");
   redirect(next && /^\/(?!\/)[\w\-/?=&.%]*$/.test(next) ? next : "/post?type=trip");
 }

@@ -107,7 +107,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ k
             <h1 className="ellipsis">Hey {first(me.name)}</h1>
           </div>
         </div>
-        <Link href="/wallet" className="balance-pill">{formatCents(wallet.availableCents)}</Link>
+        <Link href="/wallet" className="balance-pill" title="Your Piggybank">{formatCents(wallet.availableCents)}</Link>
       </div>
 
       {hero ? (

@@ -21,8 +21,9 @@
   --tab-h: 64px;
   color-scheme: light;
 }
+/* Dark: follows the device unless the member picked Light or Dark in Settings (html[data-theme]). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #131113;
     --card: #1f1b1e;
     --raised: #262125;
@@ -39,6 +40,23 @@
     --bad-soft: #3a1a17;
     color-scheme: dark;
   }
+}
+:root[data-theme="dark"] {
+  --bg: #131113;
+  --card: #1f1b1e;
+  --raised: #262125;
+  --ink: #f3eef0;
+  --muted: #a8999f;
+  --line: #2e282c;
+  --accent: #3a2229;
+  --brand: #e77b93;
+  --brand-ink: #1c0d12;
+  --brand-soft: #3a2229;
+  --brand-deep: #f3a3b5;
+  --ok-soft: #15301f;
+  --warn-soft: #33270f;
+  --bad-soft: #3a1a17;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
@@ -335,3 +353,19 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); backgrou
 .tile b { font-size: 16px; line-height: 1.2; }
 .tile.blush { background: var(--accent); }
 .balance-pill { background: var(--accent); color: var(--brand-deep); border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 14px; }
+
+/* ── Legal documents ─────────────────────────────────────────────── */
+.legal { font-size: 15px; line-height: 1.6; }
+.legal h2 { font-size: 19px; margin: 24px 0 8px; }
+.legal h3 { font-size: 16px; margin: 16px 0 6px; }
+.legal ul { padding-left: 20px; margin: 0 0 10px; }
+.legal li { margin-bottom: 4px; }
+.legal a { color: var(--brand); text-decoration: underline; }
+.legal-list a { display: block; background: var(--card); border-radius: 18px; padding: 14px 16px; margin-bottom: 8px; }
+.legal-list a span { display: block; font-size: 13px; color: var(--muted); }
+.legal-footer { text-align: center; font-size: 12px; color: var(--muted); padding: 16px; }
+.legal-footer a { text-decoration: underline; }
+
+.seg { display: flex; gap: 4px; padding: 4px; background: var(--card); border-radius: 999px; }
+.seg button { flex: 1; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.08); }
