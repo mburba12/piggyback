@@ -9,6 +9,8 @@ on:
       server_url:
         description: "Site the app opens (no trailing slash)"
         default: "https://piggybackdeliveryapp.com"
+  pull_request:
+    paths: ["android/**", "capacitor.config.ts", "native/**", ".github/workflows/android-test-build.yml"]
   push:
     branches: [main]
     paths: ["android/**", "capacitor.config.ts", "native/**", "package.json", "package-lock.json", ".github/workflows/android-test-build.yml"]
@@ -71,6 +73,7 @@ jobs:
           retention-days: 14
 
       - name: Publish to the android-test release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
