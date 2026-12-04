@@ -31,7 +31,7 @@ This Driver Agreement ("Agreement") is between you and ${C.legalName} ("Piggybac
 - You earn the full Driver fee for each order you complete: **$5.50 per grocery or big-box store order** and **$5.00 per fast-food or drive-thru order**. The Driver fee is passed through to you; Piggyback keeps only its platform fee as described in the [Payments & Fees Terms](/legal/payments).
 - An order is complete when the Buyer confirms the handoff with their QR or handoff code (or, in some cases, when we resolve the order in your favor).
 - If a fast-food order turns out not to be prepaid, you must not pay for it. Leave it, report it in the app, and you still earn your fee.
-- Earnings may be held for a short review period before they become available. You can be paid weekly at no charge, or cash out instantly to your debit card for a fee shown in the app (currently 1%, minimum $0.50). New accounts have lower limits until they build a track record.
+- Earnings may be held for a short review period before they become available. You can be paid weekly at no charge, or cash out instantly to your debit card for a fee of 1% of the amount (minimum $0.50), which is shown before you confirm and deducted from the payout. See the [Driver Earnings & Payouts Policy](/legal/payouts). New accounts have lower limits until they build a track record.
 - We may hold, reverse, or offset earnings for orders involving fraud, a policy violation, a chargeback, or an open dispute, while we investigate.
 
 ## 4. Trip cards and spending
@@ -51,16 +51,17 @@ This Driver Agreement ("Agreement") is between you and ${C.legalName} ("Piggybac
 ## 6. Handoffs and conduct
 
 - Meet Buyers at the agreed place and time, in a public or well-lit area when possible, and confirm the handoff with the Buyer's code. Follow the [Safety Policy](/legal/safety) and [Community Guidelines](/legal/community).
-- Handle items with care, keep cold and hot items separate where practical, and don't open sealed packaging.
+- Handle items with care. Keep hot and cold items separate, keep perishable and prepared food at a safe temperature and deliver it promptly (generally within 2 hours of purchase), keep food in a clean container or bag, don't open sealed packaging, and don't deliver food that looks tampered with or spoiled. You are responsible for following any food-handling rules that apply where you drive.
 - Don't harass, discriminate against, or threaten anyone, and don't ask Buyers to pay outside the app.
 
 ## 7. Taxes
 
-**You are solely responsible for reporting your earnings and filing and paying all federal, state, and local taxes on them**, including income tax and self-employment tax, and for any business licenses your city or state requires. You agree to keep your own records; your Piggybank shows your earnings by year to help. Stripe may issue you a Form 1099-K or other tax forms as required by law, and you agree to provide accurate tax information when asked. Piggyback does not withhold taxes from your earnings.
+**You are solely responsible for reporting your earnings and filing and paying all federal, state, and local taxes on them**, including income tax and self-employment tax, and for any business licenses your city or state requires. You agree to keep your own records; your Piggybank shows your earnings by year to help. Stripe issues you Form 1099-K as required by law, and you agree to provide accurate tax information when asked. Piggyback does not withhold taxes from your earnings.
 
 ## 8. Insurance and responsibility
 
-- **You drive and run errands at your own risk.** You are responsible for your own safety, vehicle, and conduct while driving. **Piggyback does not provide auto, health, or liability insurance for Drivers.** Personal auto insurance policies may exclude errands for pay; check with your insurer.
+- **You drive and run errands at your own risk.** You are responsible for your own safety, vehicle, and conduct while driving.
+- **Piggyback does not provide, and is not responsible for, any insurance for Drivers** of any kind, including auto, health, disability, accident, liability, or property insurance. Piggyback doesn't require, check, or verify your insurance. Whether you are insured is your own decision and responsibility. Personal auto policies may exclude driving for pay; check with your insurer.
 - To the extent allowed by law, you agree to indemnify and hold Piggyback harmless from claims, losses, and costs (including reasonable attorneys' fees) arising from your driving, your breach of this Agreement, or your violation of law or anyone's rights.
 
 ### Limitation of liability and release

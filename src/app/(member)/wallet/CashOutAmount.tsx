@@ -20,6 +20,10 @@ export function CashOutAmount({ maxCents }: { maxCents: number }) {
           {cents > maxCents && <span style={{ color: "var(--bad)" }}> · more than your available {fmt(maxCents)}</span>}
         </p>
       )}
+      <label className="check">
+        <input type="checkbox" name="feeOk" required />{" "}
+        <span>I understand instant cash-out costs 1% (minimum $0.50){cents > 0 ? `, which is ${fmt(fee)} here` : ""}, taken from this payout and not refundable. Weekly payouts on Fridays are free.</span>
+      </label>
     </>
   );
 }

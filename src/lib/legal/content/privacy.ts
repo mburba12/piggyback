@@ -12,8 +12,8 @@ This Privacy Policy explains how ${C.legalName} ("Piggyback," "we," "us") collec
 ## 1. Information we collect
 
 ### Information you give us
-- **Account information:** legal first and last name, username, email address, password (stored only as a secure hash), your community and group memberships.
-- **Driver information:** date of birth (to confirm you're 18 or older) and the information Stripe collects to verify your identity and pay you.
+- **Account information:** legal first and last name, username, email address, date of birth (to confirm you're 18 or older), password (stored only as a secure hash), your community and group memberships.
+- **Driver information:** the information Stripe collects to verify your identity and pay you.
 - **Orders and requests:** stores, items, notes, product links, product screenshots, restaurant order confirmations, quantities, and handoff details.
 - **Receipts:** photos of store receipts and the amounts Drivers enter.
 - **Communications and content:** run notes, requests, ratings, reports, disputes, and messages you send us.
@@ -59,6 +59,9 @@ We don't sell your personal information, and we don't use it for targeted advert
 - **Delete:** you can ask us to delete your account and personal information by emailing ${C.email}. We'll delete or de-identify it, except what we must keep for legal, tax, fraud-prevention, or dispute reasons.
 - **Location:** you can stop sharing location in your device settings, but you can't run an active trip without it.
 - **Email:** you can't opt out of transactional emails (codes, receipts, order updates) while you have an account.
+
+### How to make a privacy request
+Email ${C.email} with the subject "Privacy request" and say whether you want to **access**, **correct**, **delete**, or **download (port)** your information, or **opt out**. We respond within 45 days (we may extend once by 45 days where the law allows, and we'll tell you why).
 
 ### Additional rights for some US residents
 Depending on where you live (for example California, Colorado, Connecticut, Virginia, Utah, Texas, Oregon, and other states with privacy laws), you may have the right to: know what personal information we collect and how we use and share it; access a copy; correct it; delete it; opt out of the sale or sharing of personal information or targeted advertising (we don't sell or share it for those purposes); limit the use of sensitive personal information (we use precise location and account log-in only to provide the Service); and not be discriminated against for using these rights.

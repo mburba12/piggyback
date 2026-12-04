@@ -25,6 +25,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
           <label className="field"><span>Legal name (first and last)</span><input name="name" autoComplete="name" placeholder="Sam Lee" required /></label>
           <label className="field"><span>Username</span><input name="username" autoComplete="username" autoCapitalize="none" placeholder="sam.lee" pattern="[A-Za-z0-9._]{3,20}" title="3–20 letters, numbers, dots, or underscores" required /></label>
           <label className="field"><span>Email</span><input name="email" type="email" autoComplete="email" inputMode="email" required /></label>
+          <label className="field"><span>Date of birth</span><input name="birthDate" type="date" autoComplete="bday" required /></label>
           <label className="field"><span>Password</span><input name="password" type="password" autoComplete="new-password" minLength={8} required /></label>
           <label className="field">
             <span>Your school or community</span>

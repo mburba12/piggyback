@@ -50,7 +50,7 @@ class StripeIssuingCardIssuer implements CardIssuer {
       type: "individual",
       name: p.runnerName,
       email: p.runnerEmail,
-      billing: { address: { line1: "1 University Ave", city: "Bourbonnais", state: "IL", postal_code: "60914", country: "US" } },
+      billing: { address: { line1: "2422 Shade Grove Drive", city: "Flushing", state: "MI", postal_code: "48433", country: "US" } },
       metadata: { purpose: "piggyback_runner" },
     });
     const categories = categoriesFor(p.merchant);
