@@ -4,6 +4,9 @@ import { requireMember } from "@/lib/auth";
 import { myGroups } from "@/lib/groups";
 import { accountType } from "@/lib/account";
 
+/** Screenshot estimates search the web and can take a minute; give the server action room (Vercel max on Hobby). */
+export const maxDuration = 300;
+
 export default async function PostPage({ searchParams }: { searchParams: Promise<{ type?: string; group?: string }> }) {
   const { type, group } = await searchParams;
   const me = await requireMember();
