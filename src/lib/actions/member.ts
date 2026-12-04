@@ -1,5 +1,6 @@
 "use server";
 
+import { storeProblem } from "@/lib/rules";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -53,6 +54,8 @@ export async function createTripAction(_: FormState, fd: FormData): Promise<Form
     const departureAt = new Date(str(fd, "departureAt"));
     const maxSlots = Number(str(fd, "maxSlots"));
     if (!destination) return { error: "Where are you going?" };
+    const storeIssue = storeProblem(destination);
+    if (storeIssue) return { error: storeIssue };
     if (Number.isNaN(departureAt.getTime()) || departureAt < new Date(Date.now() - 5 * 60_000)) return { error: "Pick a departure time in the future" };
     if (!(maxSlots >= 1 && maxSlots <= 10)) return { error: "Slots must be 1–10" };
     await assertCanTransact(me.id);

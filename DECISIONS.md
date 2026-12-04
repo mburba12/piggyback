@@ -335,6 +335,17 @@ change.
 117. **Imported colleges get a "General" subgroup** on first search (and from the import script),
      so they show up in sign-up. Before this, the 2,312 imported schools couldn't be picked.
 
+118. **At most 5 items per order** (quantity 1–5), checked on the server and in the forms.
+119. **No membership stores.** Trips and requests can't name Costco, Sam's Club, BJ's, or
+     PriceSmart: a runner can't shop there without their own paid membership.
+120. **No age- or legally-restricted items**: alcohol, tobacco/nicotine/vapes, cannabis/THC,
+     kratom, firearms/ammo and other weapons, lottery/scratch-offs, fireworks, prescription and
+     behind-the-counter medicine. Checked four ways: typed text (title, notes, link), Claude's
+     product read (it now returns `restricted`), restaurant order summaries, and runner receipts
+     (a "restricted" check that flags the receipt for review). Stores that mainly sell these
+     (liquor stores, smoke and vape shops, dispensaries, gun shops, casinos) can't be used.
+     Harmless look-alikes are allowed (root beer, ginger ale, rubbing alcohol, glue guns).
+
 ## Not done / needs you
 
 * **Run `prisma/sql/2026-12-03-holds-gps-receipts-admin.sql`, then

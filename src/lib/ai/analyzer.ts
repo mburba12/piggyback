@@ -19,6 +19,8 @@ export const ProductAnalysisSchema = z.object({
   expectedHighCents: z.number().int(),
   confidence: z.enum(["high", "medium", "low"]),
   reasoning: z.string(),
+  /** Age- or legally-restricted (alcohol, tobacco/nicotine, cannabis, weapons, lottery...). Not sold on Piggyback. */
+  restricted: z.boolean().optional(),
 });
 export type ProductAnalysis = z.infer<typeof ProductAnalysisSchema> & { source: "claude" | "heuristic" };
 
@@ -47,7 +49,7 @@ export const CHEAP_MODEL = "claude-haiku-5-5";
 const productJsonSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["productName", "brand", "size", "screenshotPriceCents", "expectedLowCents", "expectedHighCents", "confidence", "reasoning"],
+  required: ["productName", "brand", "size", "screenshotPriceCents", "expectedLowCents", "expectedHighCents", "confidence", "reasoning", "restricted"],
   properties: {
     productName: { type: "string", description: "Full product name incl. variant and count, e.g. 'Tide PODS Original Laundry Detergent, 42 Count'" },
     brand: { type: ["string", "null"] },
@@ -57,6 +59,7 @@ const productJsonSchema = {
     expectedHighCents: { type: "integer", description: "High end of the current shelf price at this store, in cents, before tax" },
     confidence: { type: "string", enum: ["high", "medium", "low"] },
     reasoning: { type: "string", description: "One or two sentences on how the range was determined" },
+    restricted: { type: "boolean", description: "true if buying it needs an ID or is legally restricted: alcohol, tobacco, vapes or nicotine, cannabis/THC, firearms or ammunition, lottery tickets, fireworks, prescription or behind-the-counter medicine" },
   },
 } as const;
 
