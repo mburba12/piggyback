@@ -14,7 +14,8 @@
     "postinstall": "prisma generate",
     "import-zips": "tsx scripts/import-zips.ts",
     "import-colleges": "tsx scripts/import-colleges.ts",
-    "admin:create": "tsx --env-file-if-exists=.env scripts/create-admin.ts"
+    "admin:create": "tsx --env-file-if-exists=.env scripts/create-admin.ts",
+    "check-college-domains": "node scripts/check-college-domains.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "latest",

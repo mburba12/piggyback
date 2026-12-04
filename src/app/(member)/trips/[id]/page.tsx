@@ -13,6 +13,9 @@ import { arriveAction, cancelTripAction, joinTripAction, startTripAction } from 
 import { ArriveButton, RunnerTracker } from "@/components/RunnerTracker";
 import { TripCardPanel } from "@/components/TripCardPanel";
 
+/** Screenshot estimates search the web and can take a minute; give the server action room (Vercel max on Hobby). */
+export const maxDuration = 300;
+
 export default async function TripPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const me = await requireMember();
