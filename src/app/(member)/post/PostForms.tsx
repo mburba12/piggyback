@@ -102,7 +102,6 @@ export function PostForms({ initial, stores, restaurants, community, groups, ini
                 <label className="field"><span>Pickup name</span><input name="pickupName" defaultValue={userFirstName} /></label>
               </div>
               <label className="check"><input type="checkbox" name="prepaid" required /> <span><b>I already paid for this order in the restaurant&apos;s app.</b> It is not “pay at pickup”.</span></label>
-              <label className="check"><input type="checkbox" name="largeMeal" /> <span>Large order (3+ meals or a big drink carrier)</span></label>
             </>
           )}
           <div className="grid2">
@@ -117,7 +116,7 @@ export function PostForms({ initial, stores, restaurants, community, groups, ini
           <label className="field"><span>Details (optional)</span><input name="note" placeholder="Size, brand, flavor…" /></label>
           <Audience community={community} groups={groups} initialGroup={initialGroup} />
           <div className="alert info">
-            Next you&apos;ll see the total and pay. Runners only see your request once it&apos;s paid. {kind === "STORE" ? "You pay the price limit up front; anything the runner doesn't spend is refunded automatically at delivery." : "You pay the runner fee + Piggyback fee (the food is already paid)."} Cancel any time before someone accepts for a full refund.
+            Next you&apos;ll see the total and pay. Runners only see your request once it&apos;s paid. {kind === "STORE" ? "You pay the price limit up front; anything the runner doesn't spend is refunded automatically at delivery." : "You pay $8.00 flat: $5.00 to the driver, $3.00 to Piggyback (the food is already paid)."} Cancel any time before someone accepts for a full refund.
           </div>
           <Submit pendingText={kind === "STORE" ? "Reading your screenshot…" : "Checking your confirmation…"}>Continue to payment</Submit>
         </ActionForm>

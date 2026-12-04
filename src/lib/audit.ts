@@ -7,6 +7,7 @@ import { db } from "./db";
 
 export type AuditAction =
   | "SIGNUP"
+  | "DRIVER_BIRTHDATE"
   | "EMAIL_VERIFIED"
   | "LOGIN"
   | "LOGIN_FAILED"

@@ -24,14 +24,14 @@ const soon = () => new Date(Date.now() + 30 * 60_000);
 
 describe("store trip — full flow", () => {
   it("join → pay (holding + card) → shop → card spend → back and ready → QR → settle → rate", async () => {
-    const trip = await db.trip.create({ data: { communityId, runnerId: runner, kind: "STORE", destination: "Target", departureAt: soon(), maxSlots: 2, runnerFeeCents: 400 } });
+    const trip = await db.trip.create({ data: { communityId, runnerId: runner, kind: "STORE", destination: "Target", departureAt: soon(), maxSlots: 2, runnerFeeCents: 550 } });
 
     await expect(svc.joinStoreTrip({ userId: runner, communityId, tripId: trip.id, screenshot: shot(), itemCount: 1 })).rejects.toThrow(/own trip/);
 
     const order = await svc.joinStoreTrip({ userId: requester, communityId, tripId: trip.id, screenshot: shot(), notes: "Tide Pods 42ct $17.99", itemCount: 1 });
     expect(order.status).toBe("AWAITING_PAYMENT");
     expect(order.analysisSource).toBe("heuristic");
-    expect(order.runnerFeeCents).toBe(400);
+    expect(order.runnerFeeCents).toBe(550);
     expect(order.spendingCapCents).toBeGreaterThanOrEqual(1799);
 
     await svc.payOrder(requester, order.id);
@@ -75,9 +75,9 @@ describe("store trip — full flow", () => {
     expect(done.status).toBe("COMPLETED");
     expect((await db.virtualCard.findUniqueOrThrow({ where: { tripId: trip.id } })).status).toBe("CANCELLED");
     expect(done.holding!.status).toBe("SETTLED");
-    expect(done.holding!.capturedCents).toBe(1943 + 400 + done.platformFeeCents);
+    expect(done.holding!.capturedCents).toBe(1943 + 550 + done.platformFeeCents);
     expect(done.holding!.capturedCents + done.holding!.releasedCents).toBe(done.holding!.authorizedCents);
-    expect(done.holding!.runnerPayoutCents).toBe(400);
+    expect(done.holding!.runnerPayoutCents).toBe(550);
     expect(await db.ledgerEntry.count({ where: { holdingId: done.holding!.id, type: "RELEASE" } })).toBe(done.holding!.releasedCents ? 1 : 0);
 
     await svc.rate(requester, order.id, 5, "Great");
@@ -88,7 +88,7 @@ describe("store trip — full flow", () => {
   });
 
   it("alternative rejected releases the hold; not-found releases the hold", async () => {
-    const trip = await db.trip.create({ data: { communityId, runnerId: runner, kind: "STORE", destination: "Walgreens", departureAt: soon(), maxSlots: 3, runnerFeeCents: 400 } });
+    const trip = await db.trip.create({ data: { communityId, runnerId: runner, kind: "STORE", destination: "Walgreens", departureAt: soon(), maxSlots: 3, runnerFeeCents: 550 } });
     const a = await svc.joinStoreTrip({ userId: requester, communityId, tripId: trip.id, screenshot: shot(), notes: "Advil $9.99", itemCount: 1 });
     const b = await svc.joinStoreTrip({ userId: other, communityId, tripId: trip.id, screenshot: shot(), notes: "Vitamins $12.00", itemCount: 2 });
     await svc.payOrder(requester, a.id);
@@ -116,7 +116,7 @@ describe("store trip — full flow", () => {
 
   it("one trip card, one tap, receipt split across two customers", async () => {
     await db.user.update({ where: { id: runner }, data: { trustOverride: "TRUSTED" } });
-    const trip = await db.trip.create({ data: { communityId, runnerId: runner, kind: "STORE", destination: "Target", departureAt: soon(), maxSlots: 3, runnerFeeCents: 400 } });
+    const trip = await db.trip.create({ data: { communityId, runnerId: runner, kind: "STORE", destination: "Target", departureAt: soon(), maxSlots: 3, runnerFeeCents: 550 } });
     const a = await svc.joinStoreTrip({ userId: requester, communityId, tripId: trip.id, screenshot: shot(), notes: "Socks $10.00", itemCount: 1 });
     const b = await svc.joinStoreTrip({ userId: other, communityId, tripId: trip.id, screenshot: shot(), notes: "Lamp $30.00", itemCount: 1 });
     await svc.payOrder(requester, a.id);
@@ -140,7 +140,7 @@ describe("store trip — full flow", () => {
   });
 
   it("enforces slot capacity", async () => {
-    const trip = await db.trip.create({ data: { communityId, runnerId: runner, kind: "STORE", destination: "Aldi", departureAt: soon(), maxSlots: 1, runnerFeeCents: 400 } });
+    const trip = await db.trip.create({ data: { communityId, runnerId: runner, kind: "STORE", destination: "Aldi", departureAt: soon(), maxSlots: 1, runnerFeeCents: 550 } });
     await svc.joinStoreTrip({ userId: requester, communityId, tripId: trip.id, screenshot: shot(), itemCount: 1 });
     await expect(svc.joinStoreTrip({ userId: other, communityId, tripId: trip.id, screenshot: shot(), itemCount: 1 })).rejects.toThrow(/full/);
   });
@@ -148,12 +148,12 @@ describe("store trip — full flow", () => {
 
 describe("restaurant trip — full flow", () => {
   it("never holds food money; only runner + platform fee", async () => {
-    const trip = await db.trip.create({ data: { communityId, runnerId: runner, kind: "RESTAURANT", destination: "Chick-fil-A", departureAt: soon(), maxSlots: 3, runnerFeeCents: 400 } });
+    const trip = await db.trip.create({ data: { communityId, runnerId: runner, kind: "RESTAURANT", destination: "Chick-fil-A", departureAt: soon(), maxSlots: 3, runnerFeeCents: 550 } });
     await expect(svc.joinRestaurantTrip({ userId: requester, communityId, tripId: trip.id, screenshot: shot(), orderNumber: "4821", pickupName: "Ava", largeMeal: false, prepaidConfirmed: false })).rejects.toThrow(/already paid/);
     await expect(svc.joinRestaurantTrip({ userId: requester, communityId, tripId: trip.id, screenshot: shot(), largeMeal: false, prepaidConfirmed: true })).rejects.toThrow(/order number/);
     const order = await svc.joinRestaurantTrip({ userId: requester, communityId, tripId: trip.id, screenshot: shot(), orderNumber: "4821", pickupName: "Ava", largeMeal: false, prepaidConfirmed: true });
     expect(JSON.parse(order.analysisJson!).paymentCheck).toBe("SELF_CONFIRMED");
-    expect(order.authorizedTotalCents).toBe(600);
+    expect(order.authorizedTotalCents).toBe(800);
     await svc.payOrder(requester, order.id);
     expect(await db.virtualCard.count({ where: { orderId: order.id } })).toBe(0);
     await svc.startTrip(runner, trip.id);
@@ -163,13 +163,13 @@ describe("restaurant trip — full flow", () => {
     await svc.confirmHandoff(runner, { orderId: order.id, shortCode: code.shortCode });
     const done = await db.order.findUniqueOrThrow({ where: { id: order.id }, include: { holding: true } });
     expect(done.status).toBe("COMPLETED");
-    expect(done.holding!.capturedCents).toBe(600);
-    expect(done.holding!.runnerPayoutCents).toBe(400);
-    expect(done.holding!.platformFeeCents).toBe(200);
+    expect(done.holding!.capturedCents).toBe(800);
+    expect(done.holding!.runnerPayoutCents).toBe(500);
+    expect(done.holding!.platformFeeCents).toBe(300);
   });
 
   it("food not paid at pickup: runner pays nothing, requester charged runner fee only, admin report filed", async () => {
-    const trip = await db.trip.create({ data: { communityId, runnerId: runner, kind: "RESTAURANT", destination: "Chipotle", departureAt: soon(), maxSlots: 3, runnerFeeCents: 400 } });
+    const trip = await db.trip.create({ data: { communityId, runnerId: runner, kind: "RESTAURANT", destination: "Chipotle", departureAt: soon(), maxSlots: 3, runnerFeeCents: 550 } });
     const order = await svc.joinRestaurantTrip({ userId: requester, communityId, tripId: trip.id, screenshot: shot(), orderNumber: "77", pickupName: "Ava", largeMeal: false, prepaidConfirmed: true });
     await svc.payOrder(requester, order.id);
     await svc.startTrip(runner, trip.id);
@@ -177,10 +177,10 @@ describe("restaurant trip — full flow", () => {
     await svc.reportFoodNotPaid(runner, order.id);
     const done = await db.order.findUniqueOrThrow({ where: { id: order.id }, include: { holding: { include: { ledger: true } } } });
     expect(done.status).toBe("CANCELLED");
-    expect(done.holding!.capturedCents).toBe(400);
-    expect(done.holding!.runnerPayoutCents).toBe(400);
+    expect(done.holding!.capturedCents).toBe(500);
+    expect(done.holding!.runnerPayoutCents).toBe(500);
     expect(done.holding!.platformFeeCents).toBe(0);
-    expect(done.holding!.releasedCents).toBe(200);
+    expect(done.holding!.releasedCents).toBe(300);
     expect(done.holding!.ledger.some((l) => l.type === "MERCHANT_SPEND")).toBe(false);
     expect(await db.report.count({ where: { orderId: order.id, subjectId: requester } })).toBe(1);
     await expect(svc.markPickedUp(runner, order.id)).rejects.toThrow();
@@ -227,7 +227,7 @@ describe("tax allocation", () => {
 
 describe("order rules in the order flow", () => {
   it("rejects more than 5 items, restricted items, and membership stores", async () => {
-    const trip = await db.trip.create({ data: { communityId, runnerId: runner, kind: "STORE", destination: "Target", departureAt: soon(), maxSlots: 3, runnerFeeCents: 400 } });
+    const trip = await db.trip.create({ data: { communityId, runnerId: runner, kind: "STORE", destination: "Target", departureAt: soon(), maxSlots: 3, runnerFeeCents: 550 } });
     await expect(svc.joinStoreTrip({ userId: requester, communityId, tripId: trip.id, screenshot: shot(), itemCount: 6 })).rejects.toThrow(/5 items/);
     await expect(svc.joinStoreTrip({ userId: requester, communityId, tripId: trip.id, screenshot: shot(), notes: "White Claw 12 pack", itemCount: 1 })).rejects.toThrow(/restricted/);
     await expect(

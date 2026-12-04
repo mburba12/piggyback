@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireMember } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatCents } from "@/lib/pricing";
-import { Avatar, DestLogo, StatusPill, relTime } from "@/components/ui";
+import { Avatar, DestLogo, PricingNote, StatusPill, relTime } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/ActionForm";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { HandoffQR } from "@/components/HandoffQR";
@@ -141,16 +141,17 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <h3 style={{ marginBottom: 8 }}>{isRunner ? "Your earnings" : "Payment"}</h3>
         {isRunner ? (
           <table className="money"><tbody>
-            <tr><td>Runner fee</td><td>{formatCents(order.runnerFeeCents)}</td></tr>
+            <tr><td>Driver fee</td><td>{formatCents(order.runnerFeeCents)}</td></tr>
             {store && <tr><td className="muted">Store purchase (paid by Piggyback card)</td><td className="muted">{formatCents(order.actualSpendCents ?? 0)}</td></tr>}
             <tr className="total"><td>{s === "COMPLETED" ? "Added to your earnings" : "You'll earn"}</td><td>{formatCents(order.runnerFeeCents)}</td></tr>
           </tbody></table>
         ) : (
+          <>
           <table className="money"><tbody>
             {store && <tr><td>{order.actualSpendCents != null ? "Store purchase" : "Item estimate"}</td><td>{formatCents(order.actualSpendCents ?? order.merchandiseEstCents)}</td></tr>}
             {!store && <tr><td className="muted">Food (you prepaid {destination} in their app)</td><td className="muted">—</td></tr>}
-            <tr><td>Runner fee</td><td>{formatCents(order.runnerFeeCents)}</td></tr>
-            <tr><td>Piggyback fee</td><td>{formatCents(order.platformFeeCents)}</td></tr>
+            <tr><td>Driver fee</td><td>{formatCents(order.runnerFeeCents)}</td></tr>
+            <tr><td>{store ? "Platform fee ($2.50 + 5%)" : "Piggyback fee"}</td><td>{formatCents(order.platformFeeCents)}</td></tr>
             {order.holding && ["SETTLED", "REFUNDED"].includes(order.holding.status) ? (
               <>
                 <tr><td className="muted">{hold ? "Authorization hold" : "You paid"}</td><td className="muted">{formatCents(order.holding.authorizedCents)}</td></tr>
@@ -164,6 +165,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               </>
             )}
           </tbody></table>
+          <PricingNote kind={store ? "STORE" : "RESTAURANT"} />
+          </>
         )}
         {order.holding && (
           <p className="muted" style={{ marginTop: 8 }}>

@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "../db";
 import { currentUser, requireMember } from "../auth";
-import { assertCanTransact, assertRunLimit } from "../account";
+import { assertCanTransact, assertRunLimit, driverAgeProblem, UNDER_18_MESSAGE } from "../account";
 import { audit } from "../audit";
 import * as svc from "../orders/service";
 import { quoteRestaurant, storeRunnerFeeCents } from "../pricing";
@@ -46,8 +46,18 @@ export async function joinCommunityAction(_: FormState, fd: FormData): Promise<F
 
 // ───────── trips & requests ─────────
 
+/** Drivers must be 18+: asks for a date of birth first, or refuses if under 18. */
+async function checkDriverAge(me: { birthDate: Date | null }, next: string): Promise<FormState | null> {
+  const problem = driverAgeProblem(me);
+  if (problem === "NEEDS_BIRTHDATE") redirect(`/drive?next=${encodeURIComponent(next)}`);
+  if (problem === "UNDER_18") return { error: UNDER_18_MESSAGE };
+  return null;
+}
+
 export async function createTripAction(_: FormState, fd: FormData): Promise<FormState> {
   const me = await requireMember();
+  const ageIssue = await checkDriverAge(me, "/post?type=trip");
+  if (ageIssue) return ageIssue;
   try {
     const kind = str(fd, "kind") === "RESTAURANT" ? "RESTAURANT" : "STORE";
     const destination = str(fd, "destinationOther") || str(fd, "destination");
@@ -165,6 +175,8 @@ export async function createRequestAction(_: FormState, fd: FormData): Promise<F
 
 export async function acceptRequestAction(_: FormState, fd: FormData): Promise<FormState> {
   const me = await requireMember();
+  const ageIssue = await checkDriverAge(me, "/requests");
+  if (ageIssue) return ageIssue;
   let tripId: string;
   try {
     const minutes = Number(str(fd, "leavingInMinutes") || "30");

@@ -164,7 +164,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ k
               <div className="post-tags">
                 {t.group && <GroupPill group={t.group} />}
                 <span className="pill">{t.kind === "RESTAURANT" ? "Food" : "Store"}</span>
-                <span className="pill">Fee from {formatCents(t.runnerFeeCents)}</span>
+                <span className="pill">{t.kind === "RESTAURANT" ? "$8 flat" : "No markups · $5.50 driver fee"}</span>
               </div>
               <footer>
                 <div className="row" style={{ gap: 8 }}>

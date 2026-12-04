@@ -43,7 +43,8 @@ model Subgroup {
 model User {
   id                    String             @id @default(cuid())
   email                 String             @unique
-  username              String?            @unique // optional sign-in name (staff accounts)
+  username              String?            @unique // sign-in name (required at signup since decision 115)
+  birthDate             DateTime? // given when becoming a driver; drivers must be 18+ (decision 122)
   passwordHash          String
   name                  String
   role                  String             @default("MEMBER") // MEMBER | ADMIN
