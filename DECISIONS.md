@@ -419,3 +419,7 @@ change.
 - Log in opens the site's /login. Only the App Store / Google Play badges link to downloads (placeholder URLs in src/lib/app-links.ts; badge art is a lookalike to swap for the official art before launch).
 - Corner light/dark toggle saves the same pb-theme setting as the in-app Display mode.
 - Age stays 18+ for everyone, not just runners (in-person handoffs, payments and contracts, minors' privacy rules).
+
+## 129. Store apps open to a plain login
+- The App Store / Google Play builds (the native shell from decision 1) start at /home, so signed-out users see only the login screen, never the marketing homepage. The installed web app already does this (start_url /home).
+- When the shell is built: if / is opened inside the app (the shell marks its requests, or display-mode is standalone), send it to /login instead of showing the homepage and its store badges. Not built yet; how the app is detected depends on the shell chosen (Capacitor or Expo).
