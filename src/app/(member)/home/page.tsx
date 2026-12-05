@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { ratingFor } from "@/lib/stats";
 import { formatCents } from "@/lib/pricing";
 import { Avatar, RatingBadge, StatusPill, relTime, GroupPill } from "@/components/ui";
-import { visibleTo } from "@/lib/groups";
+import { feedScope } from "@/lib/groups";
+import { GroupScope } from "@/components/GroupScope";
 import { blockedIds } from "@/lib/blocks";
 import { accountType } from "@/lib/account";
 import { balances } from "@/lib/wallet";
@@ -12,10 +13,10 @@ import { balances } from "@/lib/wallet";
 const DONE = ["DELIVERED", "COMPLETED", "CANCELLED", "REFUNDED", "NOT_FOUND"];
 const first = (name: string) => name.split(" ")[0];
 
-function loadTrips(meId: string, communityId: string, blocked: string[], kind?: string) {
+function loadTrips(scope: object, blocked: string[], kind?: string) {
   return db.trip.findMany({
     where: {
-      ...visibleTo(meId, communityId),
+      ...scope,
       status: { in: ["OPEN", "FULL"] },
       departureAt: { gt: new Date(Date.now() - 15 * 60_000) },
       fromRequestId: null,
@@ -32,19 +33,19 @@ function loadTrips(meId: string, communityId: string, blocked: string[], kind?: 
   });
 }
 
-function loadRequests(meId: string, communityId: string, blocked: string[], kind?: string) {
+function loadRequests(scope: object, blocked: string[], kind?: string) {
   return db.openRequest.findMany({
-    where: { ...visibleTo(meId, communityId), status: "OPEN", neededBy: { gt: new Date() }, creatorId: { notIn: blocked }, order: { status: "PAID" }, ...(kind ? { kind } : {}) },
+    where: { ...scope, status: "OPEN", neededBy: { gt: new Date() }, creatorId: { notIn: blocked }, order: { status: "PAID" }, ...(kind ? { kind } : {}) },
     include: { creator: true, group: true },
     orderBy: { createdAt: "desc" },
     take: 20,
   });
 }
 
-function loadDone(meId: string, communityId: string, blocked: string[], kind?: string) {
+function loadDone(scope: object, blocked: string[], kind?: string) {
   return db.trip.findMany({
     where: {
-      ...visibleTo(meId, communityId),
+      ...scope,
       status: "COMPLETED",
       departureAt: { gt: new Date(Date.now() - 48 * 3600_000) },
       runnerId: { notIn: blocked },
@@ -62,17 +63,16 @@ type Post =
   | { type: "done"; at: Date; trip: Awaited<ReturnType<typeof loadDone>>[number] };
 
 /** Home: a social feed of the community — runs people are going on, requests, and finished runs. */
-export default async function Feed({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
+export default async function Feed({ searchParams }: { searchParams: Promise<{ kind?: string; g?: string }> }) {
   const me = await requireMember();
-  const { kind } = await searchParams;
+  const { kind, g } = await searchParams;
   const filter = kind === "STORE" || kind === "RESTAURANT" ? kind : undefined;
-  const communityId = me.membership.communityId;
-  const blocked = await blockedIds(me.id);
+  const [blocked, scope] = await Promise.all([blockedIds(me.id), feedScope(me.id, me.membership.communityId, g)]);
 
   const [trips, requests, done, mine, groups] = await Promise.all([
-    loadTrips(me.id, communityId, blocked, filter),
-    loadRequests(me.id, communityId, blocked, filter),
-    loadDone(me.id, communityId, blocked, filter),
+    loadTrips(scope.where, blocked, filter),
+    loadRequests(scope.where, blocked, filter),
+    loadDone(scope.where, blocked, filter),
     db.order.findMany({
       where: { requesterId: me.id, status: { notIn: DONE } },
       include: { trip: { include: { runner: { select: { name: true } } } } },
@@ -94,8 +94,6 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ k
     ...done.filter((t) => t.id !== lastDone?.id).map((trip) => ({ type: "done" as const, at: trip.departureAt, trip })),
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
 
-  const sub = me.membership.subgroup.name;
-  const place = sub && sub !== "General" ? sub : me.membership.community.name;
 
   return (
     <div className="screen feed">
@@ -103,7 +101,7 @@ export default async function Feed({ searchParams }: { searchParams: Promise<{ k
         <div className="row" style={{ gap: 10, minWidth: 0 }}>
           <img src="/icon-192.png" alt="" className="feed-logo" />
           <div style={{ minWidth: 0 }}>
-            <div className="sub ellipsis">{place}</div>
+            <GroupScope groups={scope.groups} current={scope.current} community={me.membership.community.name} />
             <h1 className="ellipsis">Hey {first(me.name)}</h1>
           </div>
         </div>

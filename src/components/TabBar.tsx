@@ -11,6 +11,7 @@ const Icon = ({ d }: { d: string }) => (
 const ICON = {
   trips: "M3 17h2l2-6h10l2 6h2M7 17a2 2 0 1 0 0 .01M17 17a2 2 0 1 0 0 .01M9 11V7h6v4",
   requests: "M9 5h10M9 12h10M9 19h10M4 5h.01M4 12h.01M4 19h.01",
+  runs: "M6 19c4 0 3-7 6-7s2-7 6-7M6 19a2 2 0 1 0 0 .01M18 5a2 2 0 1 0 0 .01",
   plus: "M12 5v14M5 12h14",
   activity: "M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4",
   me: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
@@ -45,6 +46,10 @@ export function TabBar({ unread, name, community, isAdmin }: { unread: number; n
           <Icon d={ICON.requests} />
           Requests
         </Link>
+        <Link href="/runs" className={is("/runs") ? "active" : ""}>
+          <Icon d={ICON.runs} />
+          Runs
+        </Link>
         <Link href="/post" className="post" aria-label="Post a trip or request">
           <span className="plus"><Icon d={ICON.plus} /></span>
           <span className="side-only">Post</span>
@@ -74,7 +79,7 @@ export function TabBar({ unread, name, community, isAdmin }: { unread: number; n
         )}
         <Link href="/profile" className={is("/profile") || path.startsWith("/u/") ? "active" : ""}>
           <Icon d={ICON.me} />
-          {name ? <span className="side-only">{name.split(" ")[0]}</span> : null}
+          {name ? <span className="side-only">{name.split(" ")[0] === "Piggyback" ? "Account" : name.split(" ")[0]}</span> : null}
           <span className="tab-only">Me</span>
         </Link>
       </nav>

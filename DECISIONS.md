@@ -450,5 +450,8 @@ change.
 - No schema change: it uses the existing AuditLog table. Provider spend limits (Anthropic, Vercel, Neon) are still the outer backstop and are set in their consoles.
 
 ## 134. Brutal Pop replaces Clay Pop, and a full local copy for testing
-- The member app and homepage switch to template 8, "Brutal Pop": thick black borders, hard offset shadows, loud yellow/pink/blue/green/orange blocks, heavy uppercase headings, and buttons that slam flat when tapped. In dark mode the outlines and shadows turn cream so they stay visible. Still styling only, in `src/app/brutal.css` (replacing `clay.css`); admin keeps its look.
+- The member app and homepage switch to a calmer version of template 8, "Brutal Pop": soft pastel blocks (butter, blush, sky, sage, peach) on a warm off-white, thin charcoal outlines with short offset shadows, bold sentence-case headings, and buttons that press flat when tapped. Dark mode uses muted versions with light grey outlines. Still styling only, in `src/app/brutal.css` (replacing `clay.css`); admin keeps its look.
+- New Runs page (`/runs`), in the sidebar and the phone tab bar, listing open runs like Requests lists requests.
+- Feed, Runs and Requests open on the member's group by default. A button next to the community name switches groups or shows everyone in the community (`?g=<groupId>` or `?g=all`). Members with no groups see the community.
+- The sidebar profile link says "Account" when the account's first name is "Piggyback" (the company admin).
 - `docker-compose.local.yml` runs the whole app on http://localhost:3401 with its own Postgres (port 54329) and the demo data from `prisma/seed.ts`. Next runs inside Linux because this Windows ARM64 PC can't load Prisma's engine. It never touches Neon, and with no Stripe or Anthropic keys it uses the simulators, so nothing costs money. Throwaway secrets live in the gitignored `.env.docker`.
