@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import "./clay.css";
+import "./brutal.css";
 import { RegisterSW } from "@/components/RegisterSW";
 import { THEME_BOOT } from "@/components/ThemeSwitch";
 

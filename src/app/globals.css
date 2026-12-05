@@ -85,7 +85,7 @@ small, .muted { color: var(--muted); }
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
 }
-.tabs nav { max-width: 480px; margin: 0 auto; height: var(--tab-h); display: grid; grid-template-columns: repeat(5, 1fr); }
+.tabs nav { max-width: 480px; margin: 0 auto; height: var(--tab-h); display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .tabs a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: var(--muted); position: relative; }
 .tabs a svg { width: 24px; height: 24px; }
 .tabs a.active { color: var(--brand); }
@@ -370,3 +370,19 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); backgrou
 .seg { display: flex; gap: 4px; padding: 4px; background: var(--card); border-radius: 999px; }
 .seg button { flex: 1; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; padding: 8px 10px; border-radius: 999px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.08); }
+
+/* Group/community switcher above page titles (GroupScope). */
+.scope { position: relative; min-width: 0; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.scope-community { min-width: 0; flex: 0 1 auto; }
+.scope-btn { display: inline-flex; align-items: center; gap: 6px; flex: none; max-width: 60%; padding: 2px 10px; margin: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.scope-btn:hover { border-color: var(--brand); }
+.scope-caret { font-size: 0.8em; color: var(--brand); }
+.scope-menu { position: absolute; left: 0; top: calc(100% + 6px); z-index: 40; width: min(300px, 86vw); padding: 6px; border-radius: 16px; background: var(--raised); border: 1px solid var(--line); box-shadow: 0 16px 40px rgb(0 0 0 / 0.18); }
+.scope-head { padding: 8px 10px 4px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.scope-item { display: grid; grid-template-columns: 1fr auto; align-items: center; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.scope-item small { grid-column: 1; color: var(--muted); font-size: 12px; }
+.scope-item b { grid-row: 1 / span 2; grid-column: 2; color: var(--brand); }
+.scope-item:hover, .scope-item.on { background: var(--brand-soft); }
+.scope-link { display: block; margin-top: 4px; padding: 9px 10px; border-top: 1px solid var(--line); color: var(--brand); font-weight: 700; font-size: 14px; }
+.topbar > :first-child { min-width: 0; flex: 1 1 auto; }
+.topbar > .btn, .topbar > .balance-pill { flex: none; white-space: nowrap; }

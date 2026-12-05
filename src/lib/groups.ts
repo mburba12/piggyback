@@ -154,3 +154,15 @@ export async function inviteUrl(code: string) {
   }
   return `${proto}://${host}/join/${code}`;
 }
+
+/**
+ * Runs / Requests scope. Default is the member's first group; `g=all` shows everything they may
+ * see in the community; `g=<id>` shows one of their groups. Members with no groups see the community.
+ */
+export async function feedScope(userId: string, communityId: string, g: string | undefined) {
+  const groups = await db.group.findMany({ where: { communityId, members: { some: { userId } } }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+  const picked = g && g !== "all" ? groups.find((x) => x.id === g) : undefined;
+  const current = picked ? picked.id : g === "all" || !groups.length ? "all" : groups[0].id;
+  const where = current === "all" ? visibleTo(userId, communityId) : { communityId, groupId: current };
+  return { groups, current, where };
+}

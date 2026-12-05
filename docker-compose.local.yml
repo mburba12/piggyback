@@ -1,0 +1,42 @@
+# Full Piggyback on localhost, for checking changes before deploying.
+#   docker compose -f docker-compose.local.yml up
+#   → http://localhost:3401   (demo accounts from prisma/seed.ts, password piggyback123)
+# Runs Next inside Linux so Prisma's engine loads (the Windows ARM64 host can't load it).
+# Its own Postgres on port 54329; never points at Neon. No Stripe or Anthropic keys: simulators run.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: pbdev
+      POSTGRES_DB: piggyback
+    ports: ["54329:5432"]
+    volumes: [pb-local-db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 3s
+      retries: 20
+  app:
+    image: node:22-bookworm-slim
+    working_dir: /app
+    depends_on:
+      db: { condition: service_healthy }
+    env_file: .env.docker
+    environment:
+      DATABASE_URL: postgresql://postgres:pbdev@db:5432/piggyback
+      WATCHPACK_POLLING: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports: ["3401:3400"]
+    volumes:
+      - .:/app
+      - pb-local-modules:/app/node_modules
+      - pb-local-next:/app/.next
+    command: >
+      sh -c "[ -f node_modules/.ok ] || (npm ci --no-audit --no-fund && touch node_modules/.ok);
+             npx prisma generate &&
+             npx prisma db push --skip-generate &&
+             (npx tsx prisma/seed.ts || true) &&
+             npx next dev -H 0.0.0.0 -p 3400"
+volumes:
+  pb-local-db:
+  pb-local-modules:
+  pb-local-next:

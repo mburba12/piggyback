@@ -6,17 +6,19 @@ import { formatCents } from "@/lib/pricing";
 import { blockedIds } from "@/lib/blocks";
 import { accountType } from "@/lib/account";
 import { DestLogo, RatingBadge, relTime, kindLabel, GroupPill } from "@/components/ui";
-import { visibleTo } from "@/lib/groups";
+import { feedScope } from "@/lib/groups";
+import { GroupScope } from "@/components/GroupScope";
 import { ActionForm, Submit } from "@/components/ActionForm";
 import { acceptRequestAction, cancelRequestAction } from "@/lib/actions/member";
 
-export default async function RequestsFeed() {
+export default async function RequestsFeed({ searchParams }: { searchParams: Promise<{ g?: string }> }) {
   const me = await requireMember();
+  const scope = await feedScope(me.id, me.membership.communityId, (await searchParams).g);
   const blocked = await blockedIds(me.id);
   const browser = accountType(me) === "BROWSER";
   // Only PAID requests are shown: the customer pays before any runner sees the request.
   const requests = await db.openRequest.findMany({
-    where: { ...visibleTo(me.id, me.membership.communityId), status: "OPEN", neededBy: { gt: new Date() }, creatorId: { notIn: blocked }, order: { status: "PAID" } },
+    where: { ...scope.where, status: "OPEN", neededBy: { gt: new Date() }, creatorId: { notIn: blocked }, order: { status: "PAID" } },
     include: { creator: { include: { membership: { include: { subgroup: true } } } }, group: true, order: true },
     orderBy: { neededBy: "asc" },
     take: 50,
@@ -27,7 +29,7 @@ export default async function RequestsFeed() {
     <div className="screen">
       <div className="topbar">
         <div>
-          <div className="sub">{me.membership.community.name}</div>
+          <GroupScope groups={scope.groups} current={scope.current} community={me.membership.community.name} />
           <h1>Requests</h1>
         </div>
         <Link href="/post?type=request" className="btn sm">+ Request</Link>

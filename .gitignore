@@ -11,3 +11,4 @@ data/*.csv
 
 # local screenshot storage (UPLOADS_DIR / old default)
 /uploads/
+.env.docker
