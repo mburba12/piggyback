@@ -148,7 +148,7 @@ export async function logoutAction() {
   const user = await currentUser();
   if (user) await audit("LOGOUT", { userId: user.id });
   await endSession();
-  redirect("/login");
+  redirect("/");
 }
 
 export async function signOutEverywhereAction() {
@@ -156,7 +156,7 @@ export async function signOutEverywhereAction() {
   await bumpSessionVersion(user.id);
   await audit("SIGNED_OUT_EVERYWHERE", { userId: user.id });
   await endSession();
-  redirect("/login");
+  redirect("/");
 }
 
 // ───────── password reset (signed out) ─────────
