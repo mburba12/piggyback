@@ -37,7 +37,7 @@ export default async function DrivePage({ searchParams }: { searchParams: Promis
       ) : (
         <div className="card">
           <h3>You must be 18 or older to drive</h3>
-          <p className="muted" style={{ marginTop: 0 }}>Enter your date of birth. Stripe also checks it when you set up payouts.</p>
+          <p className="muted" style={{ marginTop: 0 }}>Enter your date of birth. It's checked again when you set up payouts.</p>
           <ActionForm action={setBirthDateAction} hidden={next ? { next } : undefined} className="stack">
             <label className="field"><span>Date of birth</span><input type="date" name="birthDate" required /></label>
             <label className="check"><input type="checkbox" name="confirm" required /> <span>This is my real date of birth. I can&apos;t change it later.</span></label>

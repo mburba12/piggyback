@@ -19,8 +19,8 @@ const steps = [
 ];
 
 const trust = [
-  ["18+ only", "Everyone confirms their age at sign-up, and Stripe checks it again before a runner gets paid."],
-  ["Stripe holds the money", "Card and bank numbers live with Stripe, never on our servers. Piggyback never holds your funds."],
+  ["18+ only", "Everyone confirms their age at sign-up, and it's checked again before a runner gets paid."],
+  ["Your card stays private", "Card and bank numbers live with our payment processor, never on our servers. Piggyback never holds your funds."],
   ["Receipt-exact pricing", "Store orders charge the exact receipt. The fee is recalculated on it and never goes above the quote."],
   ["QR handoff", "Orders are marked delivered only when you scan, so nothing is “delivered” that didn't arrive."],
   ["Ratings both ways", "Runners and customers rate each other after every trip. Problems can be reported or disputed."],
@@ -162,7 +162,7 @@ export function Landing() {
       </section>
 
       <section id="safety" style={{ ...wrap, scrollMarginTop: 16 }}>
-        <h2 style={h2}>Built on trust, <span style={{ color: "var(--brand)" }}>backed by Stripe.</span></h2>
+        <h2 style={h2}>Built on trust, <span style={{ color: "var(--brand)" }}>built to protect you.</span></h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 14 }}>
           {trust.map(([t, d]) => (
             <div key={t} style={card}><h3 style={{ margin: "0 0 6px", fontSize: 20 }}>{t}</h3><p style={{ margin: 0, color: "var(--muted)" }}>{d}</p></div>

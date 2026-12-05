@@ -288,7 +288,7 @@ export async function startPaymentSetupAction(): Promise<{ clientSecret?: string
     const customerId = await provider.ensureCustomer(user);
     if (customerId !== user.stripeCustomerId) await db.user.update({ where: { id: user.id }, data: { stripeCustomerId: customerId } });
     const setup = await provider.createSetup(customerId);
-    return setup ? { clientSecret: setup.clientSecret } : { error: "Stripe isn't configured" };
+    return setup ? { clientSecret: setup.clientSecret } : { error: "Card payments aren't set up yet" };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Could not start setup" };
   }

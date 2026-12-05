@@ -13,7 +13,7 @@ This Privacy Policy explains how ${C.legalName} ("Piggyback," "we," "us") collec
 
 ### Information you give us
 - **Account information:** legal first and last name, username, email address, date of birth (to confirm you're 18 or older), password (stored only as a secure hash), your community and group memberships.
-- **Driver information:** the information Stripe collects to verify your identity and pay you.
+- **Driver information:** the information our payment processor collects to verify your identity and pay you.
 - **Orders and requests:** stores, items, notes, product links, product screenshots, restaurant order confirmations, quantities, and handoff details.
 - **Receipts:** photos of store receipts and the amounts Drivers enter.
 - **Communications and content:** run notes, requests, ratings, reports, disputes, and messages you send us.
@@ -24,7 +24,7 @@ This Privacy Policy explains how ${C.legalName} ("Piggyback," "we," "us") collec
 - **Cookies:** only the essential cookies needed to keep you signed in and secure. See our [Cookie Notice](/legal/cookies).
 
 ### Information from others
-- **Stripe:** payment-method details such as card brand and last four digits, whether a card is debit or credit, payout status, identity-verification status, and transaction results. **We never receive or store full card numbers, CVV codes, bank account or routing numbers, or Social Security numbers;** Stripe holds these.
+- **Our payment processor:** payment-method details such as card brand and last four digits, whether a card is debit or credit, payout status, identity-verification status, and transaction results. **We never receive or store full card numbers, CVV codes, bank account or routing numbers, or Social Security numbers;** The payment processor holds these.
 - **Other members:** ratings, reports, and group invitations about you.
 
 ## 2. How we use information
@@ -41,7 +41,7 @@ We don't sell your personal information, and we don't use it for targeted advert
 ## 3. How we share information
 
 - **With other members, as needed for an order:** your first name, profile, ratings, and community are visible to members of your community. A Buyer and Driver on the same order see each other's first name and handoff details, and the Buyer sees the Driver's live location during the trip. Group content is visible to that group's members.
-- **With service providers** who process data for us under contract: Stripe (payments, cards, payouts, identity verification), Anthropic (AI reading of receipts and screenshots), Resend (email delivery), Vercel (hosting), Neon (database), and OpenStreetMap tile servers (map images; they receive your IP address).
+- **With service providers** who process data for us under contract: our payment processor (payments, cards, payouts, identity verification), Anthropic (AI reading of receipts and screenshots), Resend (email delivery), Vercel (hosting), Neon (database), and OpenStreetMap tile servers (map images; they receive your IP address).
 - **For legal and safety reasons:** to comply with law or legal process, to protect the rights, property, or safety of Piggyback, our members, or the public, and to investigate fraud.
 - **In a business transfer:** if Piggyback is involved in a merger, acquisition, financing, or sale of assets, information may be transferred as part of that deal.
 - **With your consent** or at your direction.

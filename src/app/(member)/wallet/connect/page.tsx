@@ -30,11 +30,11 @@ export default async function ConnectPaymentPage({ searchParams }: { searchParam
       </p>
 
       <div className="card security-note">
-        🔒 Card and bank details go straight to <b>Stripe</b>, our payment processor. Piggyback never sees or stores card numbers, CVV, bank or routing numbers, or SSNs — only a reference ID and the last 4 digits.
+        🔒 Card and bank details go straight to <b>our payment processor</b>. Piggyback never sees or stores card numbers, CVV, bank or routing numbers, or SSNs — only a reference ID and the last 4 digits.
       </div>
 
       {saved && <div className="alert ok">Payment method saved.</div>}
-      {error && <div className="alert error">{error === "payout" ? "Payout setup isn't finished yet. Continue with Stripe to finish." : "That didn't finish. Please try again."}</div>}
+      {error && <div className="alert error">{error === "payout" ? "Payout setup isn't finished yet. Continue setup to finish." : "That didn't finish. Please try again."}</div>}
 
       {connected && (
         <div className="card">
@@ -68,15 +68,15 @@ export default async function ConnectPaymentPage({ searchParams }: { searchParam
         <>
           <div className="card">
             <h3>1 · How you pay</h3>
-            <p className="muted" style={{ marginTop: 0 }}>Debit card, credit card, or bank account. Saved securely with Stripe for your next order.</p>
+            <p className="muted" style={{ marginTop: 0 }}>Debit card, credit card, or bank account. Saved securely by our payment processor for your next order.</p>
             {me.paymentMethodId && !saved ? <p className="muted">Saved: {me.paymentMethodLabel}. Add a new one below to replace it.</p> : null}
             <PaymentSetup publishableKey={stripePublishableKey()} returnUrl={`${origin}/api/payment/setup-return`} />
           </div>
           <div className="card">
             <h3>2 · How you get paid</h3>
-            <p className="muted" style={{ marginTop: 0 }}>Stripe verifies your identity, then you add the <b>debit card</b> your earnings go to (about 2 minutes). Bank accounts can&apos;t receive runner pay.</p>
+            <p className="muted" style={{ marginTop: 0 }}>Our payment processor verifies your identity, then you add the <b>debit card</b> your earnings go to (about 2 minutes). Bank accounts can&apos;t receive runner pay.</p>
             {me.payoutsEnabled ? <p><b>✓ Payouts on</b> · {me.payoutLabel}</p> : null}
-            <form action={startPayoutOnboardingAction}><button className="btn secondary">{me.payoutsEnabled ? "Update payout details" : "Set up payouts with Stripe"}</button></form>
+            <form action={startPayoutOnboardingAction}><button className="btn secondary">{me.payoutsEnabled ? "Update payout details" : "Set up payouts"}</button></form>
           </div>
         </>
       )}

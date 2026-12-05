@@ -95,7 +95,7 @@ ${C.legalName} ("Piggyback") uses only **essential cookies and similar storage**
 - security cookies that protect forms and sign-in from abuse; and
 - local settings stored on your device, such as your theme.
 
-Payment pages from Stripe may set their own cookies to prevent fraud.
+Payment pages from our payment processor may set their own cookies to prevent fraud.
 
 ## 2. What we don't use
 We don't use advertising cookies, cross-site tracking, or third-party analytics cookies, and we don't sell or share data for targeted advertising. If this changes, we'll update this notice and ask for consent where the law requires.
