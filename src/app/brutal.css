@@ -129,7 +129,7 @@ html[data-theme="dark"]:has(.app, .lp) {
   box-shadow: var(--hard);
   overflow: hidden;
 }
-.tabs nav > a { border-right: 3px solid var(--line-b); transition: background 0.15s, color 0.15s; }
+.tabs nav > a { border-right: 2px solid var(--line-b); transition: background 0.15s, color 0.15s; }
 .tabs nav > a:last-child { border-right: 0; }
 .tabs a.active:not(.post) { background: var(--brand-soft); color: var(--ink); }
 .tabs a.active:not(.post) svg { transform: scale(1.08); transition: transform 0.3s cubic-bezier(0.3, 1.8, 0.4, 1); }
@@ -187,3 +187,13 @@ html[data-theme="light"] .app :is(.feed-hero, .bento > .tile, .tile.blush, .wall
 
 /* Cards slide in from the right: never let that widen the page. */
 .app { overflow-x: clip; }
+
+/* Phone tab bar: Post sits dead centre (3 tabs left, 2 wider tabs right), floats above the bottom edge,
+   and the page leaves room so the last card is never hidden behind it. */
+@media (max-width: 899px) {
+  .tabs { padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
+  .tabs nav { grid-template-columns: repeat(3, minmax(0, 1fr)) 64px repeat(2, minmax(0, 1.5fr)); }
+  .tabs nav > a.post { border-right: 2px solid var(--line-b); border-left: 0; }
+  .tabs a.post span.plus { margin-top: 0; width: 42px; height: 42px; }
+  .app { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 36px); }
+}
