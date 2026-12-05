@@ -26,7 +26,7 @@ export function PaymentSetup({ publishableKey, returnUrl }: { publishableKey: st
       els.create("payment", { layout: "tabs" }).mount(mount.current);
       setStripe(s);
       setElements(els);
-    })().catch((e) => setError(e instanceof Error ? e.message : "Couldn't load Stripe"));
+    })().catch((e) => setError(e instanceof Error ? e.message : "Couldn't load the payment form"));
     return () => {
       cancelled = true;
     };

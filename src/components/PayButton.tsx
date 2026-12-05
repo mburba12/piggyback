@@ -22,10 +22,10 @@ export function PayButton({ orderId, label, methodLabel, publishableKey }: { ord
     try {
       let r = await payOrderAction(orderId);
       if (r.clientSecret) {
-        if (!publishableKey) throw new Error("Your bank needs to confirm this payment, but Stripe isn't set up on this server.");
+        if (!publishableKey) throw new Error("Your bank needs to confirm this payment, but card payments aren't set up yet.");
         const { loadStripe } = await import("@stripe/stripe-js");
         const stripe = await loadStripe(publishableKey);
-        if (!stripe) throw new Error("Couldn't load Stripe");
+        if (!stripe) throw new Error("Couldn't load the payment form");
         const res = await stripe.handleNextAction({ clientSecret: r.clientSecret });
         if (res.error) throw new Error(res.error.message ?? "Your bank didn't confirm the payment");
         r = await payOrderAction(orderId, true);

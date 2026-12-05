@@ -71,7 +71,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
           {picked.orders} {picked.orders === 1 ? "order" : "orders"} in {picked.year}{picked.year === thisYear.year ? " so far" : ""}. Driver fees earned, minus any dispute adjustments; payouts and instant fees aren&apos;t included.
         </p>
         <p className="muted" style={{ marginBottom: 0, fontSize: 12 }}>
-          You&apos;re an independent contractor, and you&apos;re responsible for reporting these earnings and paying your own taxes. Stripe may send you a Form 1099. Piggyback doesn&apos;t withhold taxes.
+          You&apos;re an independent contractor, and you&apos;re responsible for reporting these earnings and paying your own taxes. You may receive a Form 1099. Piggyback doesn&apos;t withhold taxes.
         </p>
       </div>
 

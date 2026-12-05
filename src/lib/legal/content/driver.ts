@@ -12,7 +12,7 @@ This Driver Agreement ("Agreement") is between you and ${C.legalName} ("Piggybac
 ## 1. Eligibility
 
 - You must be **at least 18 years old**. You'll give your date of birth before your first run; it can't be changed later except by Piggyback staff.
-- You must complete payout setup with Stripe, including identity verification, and add a **debit card** to receive earnings. Bank accounts alone can't receive Driver pay.
+- You must complete payout setup with our payment processor, including identity verification, and add a **debit card** to receive earnings. Bank accounts alone can't receive Driver pay.
 - If you use a vehicle, you must hold a valid driver's license, keep the vehicle registered and legally insured, and follow all traffic laws. You may also walk, bike, or use transit.
 - You must not be subject to any law, court order, or restriction that would prevent you from performing errands safely and legally.
 
@@ -56,7 +56,7 @@ This Driver Agreement ("Agreement") is between you and ${C.legalName} ("Piggybac
 
 ## 7. Taxes
 
-**You are solely responsible for reporting your earnings and filing and paying all federal, state, and local taxes on them**, including income tax and self-employment tax, and for any business licenses your city or state requires. You agree to keep your own records; your Piggybank shows your earnings by year to help. Stripe issues you Form 1099-K as required by law, and you agree to provide accurate tax information when asked. Piggyback does not withhold taxes from your earnings.
+**You are solely responsible for reporting your earnings and filing and paying all federal, state, and local taxes on them**, including income tax and self-employment tax, and for any business licenses your city or state requires. You agree to keep your own records; your Piggybank shows your earnings by year to help. Our payment processor issues you Form 1099-K as required by law, and you agree to provide accurate tax information when asked. Piggyback does not withhold taxes from your earnings.
 
 ## 8. Insurance and responsibility
 

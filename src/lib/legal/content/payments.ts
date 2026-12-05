@@ -26,10 +26,10 @@ Each order is limited to 5 items. Fees are shown before you pay. We may change f
 
 ## 2. How you're charged
 
-**Piggyback never holds or controls your money.** Stripe processes every payment, holds authorized funds, allocates each payment between the Driver, the store purchase, and Piggyback's fee, and pays Drivers directly. Piggyback only instructs Stripe through the app; funds never pass through a Piggyback bank account.
+**Piggyback never holds or controls your money.** The payment processor processes every payment, holds authorized funds, allocates each payment between the Driver, the store purchase, and Piggyback's fee, and pays Drivers directly. Piggyback only instructs the payment processor through the app; funds never pass through a Piggyback bank account.
 
 
-- **Payment processor.** Payments are processed by Stripe, Inc. and its affiliates ("Stripe"). By paying, you also agree to Stripe's terms. You may pay with a debit card, credit card, or (where offered) a US bank account. Stripe stores your payment details; Piggyback sees only the card brand, last four digits, and similar references.
+- **Payment processor.** Payments are processed by a third-party payment processor. By paying, you also agree to the payment processor's terms, which we'll show you when you add a payment method. You may pay with a debit card, credit card, or (where offered) a US bank account. The payment processor stores your payment details; Piggyback sees only the card brand, last four digits, and similar references.
 - **Authorization hold (cards).** When you pay for a store order, we place a temporary authorization hold on your card for the order's price limit (based on the estimated price plus a buffer for price changes and sales tax) plus fees. This is not a charge. At the handoff, we charge only the actual receipt amount plus fees and release the rest of the hold. Your bank controls how quickly a released hold disappears from your statement, usually a few days.
 - **Bank payments.** Bank (ACH) payments can't be held, so the full price-limit amount plus fees is charged up front, and any difference is refunded automatically at the handoff.
 - **Fast food.** The $8.00 fee is charged when you pay for the order.
@@ -42,18 +42,18 @@ Drivers upload receipt photos. When one receipt covers several orders, we split 
 
 ## 4. Trip Cards
 
-For store runs, Stripe may issue the Driver a virtual card funded for the trip. Trip Card purchases are funded by Buyers' payments for that trip. Trip Cards may only be used for the orders on that trip; misuse is a violation of the [Driver Agreement](/legal/driver).
+For store runs, our card partner may issue the Driver a virtual card funded for the trip. Trip Card purchases are funded by Buyers' payments for that trip. Trip Cards may only be used for the orders on that trip; misuse is a violation of the [Driver Agreement](/legal/driver).
 
 ## 5. Driver payouts
 
 - Drivers receive 100% of the Driver fee for each completed order.
-- Payouts are made through Stripe Connect **to the Driver's debit card**. Drivers must complete Stripe's onboarding and identity verification.
+- Payouts are made through our payment processor **to the Driver's debit card**. Drivers must complete the payment processor's onboarding and identity verification.
 - Earnings may be pending for a short review period. Weekly payouts are free. **Instant cash-out costs 1% of the amount cashed out, with a minimum of $0.50** (for example, $0.50 on $20.00 and $1.00 on $100.00). The fee is deducted from the amount you cash out, shown before you confirm, and not refundable once the payout is sent. Instant cash-out is optional and subject to daily limits.
-- Stripe issues Form 1099-K to Drivers as required by law. Piggyback doesn't withhold taxes.
+- Our payment processor issues Form 1099-K to Drivers as required by law. Piggyback doesn't withhold taxes.
 
 ## 6. Chargebacks and fraud
 
-If you dispute a charge with your bank instead of contacting us first, we may provide order details, receipts, and handoff records to Stripe and your bank to respond. If a chargeback is decided against a Driver's order because of the Driver's conduct, we may reverse that Driver's earnings. Filing a false chargeback, or receiving an order and then claiming you didn't, may result in suspension. Please contact ${C.email} first; we can usually fix problems faster.
+If you dispute a charge with your bank instead of contacting us first, we may provide order details, receipts, and handoff records to our payment processor and your bank to respond. If a chargeback is decided against a Driver's order because of the Driver's conduct, we may reverse that Driver's earnings. Filing a false chargeback, or receiving an order and then claiming you didn't, may result in suspension. Please contact ${C.email} first; we can usually fix problems faster.
 
 ## 7. Taxes
 

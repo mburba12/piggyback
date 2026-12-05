@@ -21,7 +21,7 @@ Piggyback is a technology platform that connects members of the same community (
 
 ## 2. Eligibility
 
-- You must be at least **18 years old** to create an account or use the Service, whether as a Buyer or a Driver. **Anyone under 18 is prohibited from using the Service.** You must give your real date of birth at sign-up. Stripe verifies identity and age when you set up payments or payouts, and we may ask for more proof of age at any time and close accounts that can't provide it. Giving a false date of birth is a material breach of these Terms.
+- You must be at least **18 years old** to create an account or use the Service, whether as a Buyer or a Driver. **Anyone under 18 is prohibited from using the Service.** You must give your real date of birth at sign-up. The payment processor verifies identity and age when you set up payments or payouts, and we may ask for more proof of age at any time and close accounts that can't provide it. Giving a false date of birth is a material breach of these Terms.
 - The Service is not directed to children, and we don't knowingly collect information from anyone under 18.
 - You must be able to form a binding contract, live in the United States, and not be barred from using the Service under applicable law.
 - You may not use the Service if we have previously suspended or removed your account.
@@ -52,7 +52,7 @@ Our pricing has no markups on items. Buyers reimburse the exact store receipt pl
 - **Fast food and drive-thru:** $8.00 flat per order ($5.00 to the Driver, $3.00 to Piggyback).
 - **Grocery and big-box stores:** a $5.50 Driver fee, plus a platform fee of $2.50 plus 5% of the order subtotal (the receipt amount plus the Driver fee).
 
-Payments are processed by Stripe. **Piggyback never holds, controls, or takes possession of members' funds:** Stripe processes every charge, holds funds until the handoff, splits each payment, and pays Drivers directly. Full details, including authorization holds, receipts, payouts, taxes, and chargebacks, are in the [Payments & Fees Terms](/legal/payments). We may change our fees with notice as described in Section 19; changes don't apply to orders already placed.
+Payments are processed by a third-party payment processor. **Piggyback never holds, controls, or takes possession of members' funds:** The payment processor processes every charge, holds funds until the handoff, splits each payment, and pays Drivers directly. Full details, including authorization holds, receipts, payouts, taxes, and chargebacks, are in the [Payments & Fees Terms](/legal/payments). We may change our fees with notice as described in Section 19; changes don't apply to orders already placed.
 
 ## 7. Cancellations and refunds
 
@@ -76,7 +76,7 @@ Members can rate each other, report problems, and block other members. We may re
 
 ## 12. Third-party services
 
-The Service relies on third parties, including Stripe (payments, payouts, and cards), Anthropic (AI processing), Resend (email), Vercel (hosting), Neon (database), and OpenStreetMap (maps). Your use of those services may be subject to their own terms. Stores and restaurants are independent businesses; we aren't responsible for their products, prices, or conduct.
+The Service relies on third parties, including our payment processor (payments, payouts, and cards), Anthropic (AI processing), Resend (email), Vercel (hosting), Neon (database), and OpenStreetMap (maps). Your use of those services may be subject to their own terms. Stores and restaurants are independent businesses; we aren't responsible for their products, prices, or conduct.
 
 ## 13. Our rights in the Service
 

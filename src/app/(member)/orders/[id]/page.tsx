@@ -171,7 +171,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         {order.holding && (
           <p className="muted" style={{ marginTop: 8 }}>
             {({ CHARGED: hold ? "Hold placed ✓ — you're charged only the final amount at delivery" : "Paid ✓ — Piggyback holds it until delivery", PROCESSING: "Paid ✓ — bank payment clearing", REQUIRES_ACTION: "Waiting for your bank's confirmation", FAILED: "Payment failed", SETTLED: "Settled", REFUNDED: "Refunded" } as Record<string, string>)[order.holding.status] ?? order.holding.status}
-            {" · "}{order.holding.provider === "simulated" ? "test mode" : "Stripe"}
+            {" · "}{order.holding.provider === "simulated" ? "test mode" : "card hold"}
           </p>
         )}
       </div>
