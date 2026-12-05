@@ -1,0 +1,195 @@
+/* ── Clay Pop theme (decision 132) ───────────────────────────────────
+   Puffy clay surfaces in Piggyback pink, layered over globals.css.
+   Styling only: no layout or markup changes, so every screen works the same.
+   Covers the member app (.app / .tabs) and the homepage (.lp); admin is untouched. */
+
+html:has(.app, .lp) {
+  --bg: #fdeef3;
+  --card: #fff7fa;
+  --raised: #ffffff;
+  --accent: #ffd9e5;
+  --brand-soft: #ffe1ea;
+  --clay-hi: rgba(255, 255, 255, 0.95);
+  --clay-lo: rgba(176, 92, 122, 0.28);
+  --clay-in-hi: rgba(255, 255, 255, 0.8);
+  --clay-in-lo: rgba(176, 92, 122, 0.18);
+  --clay: 7px 7px 16px var(--clay-lo), -6px -6px 14px var(--clay-hi), inset 2px 2px 5px var(--clay-in-hi), inset -3px -3px 7px var(--clay-in-lo);
+  --clay-sm: 4px 4px 10px var(--clay-lo), -3px -3px 8px var(--clay-hi), inset 1px 1px 3px var(--clay-in-hi), inset -2px -2px 4px var(--clay-in-lo);
+  --clay-press: 2px 2px 5px var(--clay-lo), inset 5px 5px 10px var(--clay-in-lo), inset -3px -3px 6px var(--clay-in-hi);
+  --clay-well: inset 4px 4px 9px var(--clay-in-lo), inset -4px -4px 9px var(--clay-in-hi);
+  --squish: cubic-bezier(0.3, 1.6, 0.4, 1);
+  --pastel-1: #ffd3df;
+  --pastel-2: #d6ecff;
+  --pastel-3: #fff0c2;
+  --pastel-4: #d7f3d0;
+  --pastel-5: #e6dcff;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]):has(.app, .lp) {
+    --bg: #1d1519;
+    --card: #2a1f25;
+    --raised: #33262d;
+    --accent: #432a35;
+    --brand-soft: #432a35;
+    --clay-hi: rgba(255, 255, 255, 0.05);
+    --clay-lo: rgba(0, 0, 0, 0.55);
+    --clay-in-hi: rgba(255, 255, 255, 0.08);
+    --clay-in-lo: rgba(0, 0, 0, 0.35);
+    --pastel-1: #4a2a37;
+    --pastel-2: #24344a;
+    --pastel-3: #45391f;
+    --pastel-4: #26402a;
+    --pastel-5: #352c4f;
+  }
+}
+html[data-theme="dark"]:has(.app, .lp) {
+  --bg: #1d1519;
+  --card: #2a1f25;
+  --raised: #33262d;
+  --accent: #432a35;
+  --brand-soft: #432a35;
+  --clay-hi: rgba(255, 255, 255, 0.05);
+  --clay-lo: rgba(0, 0, 0, 0.55);
+  --clay-in-hi: rgba(255, 255, 255, 0.08);
+  --clay-in-lo: rgba(0, 0, 0, 0.35);
+  --pastel-1: #4a2a37;
+  --pastel-2: #24344a;
+  --pastel-3: #45391f;
+  --pastel-4: #26402a;
+  --pastel-5: #352c4f;
+}
+
+/* Type: rounder and bolder, like the template. */
+.app h1 { font-weight: 900; letter-spacing: -0.03em; }
+.app h2 { font-weight: 800; }
+
+/* Surfaces */
+.app .card, .app .post, .app .tile, .app .composer, .app .mine-chip, .app .legal-list a, .app .feed-hero, .app .alert {
+  border: 0;
+  box-shadow: var(--clay);
+  transition: transform 0.45s var(--squish), box-shadow 0.3s;
+}
+.app .card, .app .post { border-radius: 28px; }
+.app .tile { border-radius: 26px; }
+.app .feed-hero { border-radius: 32px; background: var(--pastel-1); }
+.app a.card:active, .app a.tile:active, .app a.post:active, .app .post:has(> a):active, .app .legal-list a:active, .app .composer:active, .app .mine-chip:active {
+  transform: scale(0.96);
+  box-shadow: var(--clay-press);
+}
+@media (hover: hover) {
+  .app a.card:hover, .app a.tile:hover, .app .legal-list a:hover, .app .mine-chip:hover { transform: translateY(-3px); }
+}
+
+/* Bento tiles cycle through pastels, like the template's trip grid. */
+.app .bento > .tile:nth-child(5n + 1) { background: var(--pastel-1); }
+.app .bento > .tile:nth-child(5n + 2) { background: var(--pastel-2); }
+.app .bento > .tile:nth-child(5n + 3) { background: var(--pastel-3); }
+.app .bento > .tile:nth-child(5n + 4) { background: var(--pastel-4); }
+.app .bento > .tile:nth-child(5n + 5) { background: var(--pastel-5); }
+.app .tile.blush { background: var(--pastel-1); }
+.app .wallet-hero { background: var(--pastel-3); }
+.app .mine-chip:nth-child(4n + 1) { background: var(--pastel-2); }
+.app .mine-chip:nth-child(4n + 2) { background: var(--pastel-4); }
+.app .mine-chip:nth-child(4n + 3) { background: var(--pastel-5); }
+.app .mine-chip:nth-child(4n + 4) { background: var(--pastel-3); }
+
+/* Buttons squish when pressed and spring back. */
+.app .btn, .tabs a.post span.plus {
+  box-shadow: var(--clay-sm);
+  transition: transform 0.45s var(--squish), box-shadow 0.25s, filter 0.2s;
+}
+.app .btn:not(:disabled):active { transform: scale(0.93); box-shadow: var(--clay-press); }
+@media (hover: hover) { .app .btn:not(:disabled):hover { transform: translateY(-2px); } }
+.app .btn { background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 82%, #fff), var(--brand)); }
+.app .btn.secondary { background: var(--raised); color: var(--ink); }
+.app .btn.ghost { background: transparent; box-shadow: none; }
+.app .btn.danger { background: var(--bad-soft); }
+.app .btn.ok { background: linear-gradient(180deg, color-mix(in srgb, var(--ok) 80%, #fff), var(--ok)); }
+.app .btn:disabled { box-shadow: none; }
+
+/* Inputs sit in soft wells pressed into the clay. */
+.app input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .app select, .app textarea {
+  border: 0;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--clay-well);
+  transition: box-shadow 0.25s;
+}
+.app .card input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .app .card select, .app .card textarea { background: var(--bg); }
+.app input:focus, .app select:focus, .app textarea:focus { box-shadow: var(--clay-well), 0 0 0 3px color-mix(in srgb, var(--brand) 45%, transparent); }
+
+/* Chips, pills and segmented controls */
+.app .pill, .app .group-chip, .app .balance-pill { box-shadow: var(--clay-sm); border: 0; }
+.app .group-chip { transition: transform 0.4s var(--squish); }
+.app .group-chip:active { transform: scale(0.92); }
+.app .seg { box-shadow: var(--clay-well); background: var(--card); }
+.app .seg a, .app .seg button, .app .seg label span { transition: transform 0.4s var(--squish), background 0.2s; }
+.app .seg a.on, .app .seg button[aria-pressed="true"], .app .seg input:checked + span { box-shadow: var(--clay-sm); background: var(--raised); color: var(--ink); }
+.app .seg a:active, .app .seg button:active { transform: scale(0.94); }
+
+/* Avatars and store logos become little clay beads. */
+.app .avatar, .app .logo, .app .feed-logo { box-shadow: var(--clay-sm); }
+
+/* Tab bar: a floating clay pill; the active tab pops up. */
+.tabs {
+  background: transparent;
+  border-top: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.tabs nav {
+  margin: 0 12px;
+  background: var(--accent);
+  border-radius: 30px;
+  box-shadow: var(--clay);
+}
+.tabs a { transition: transform 0.45s var(--squish), color 0.2s; }
+.tabs a.active:not(.post) { transform: translateY(-4px); }
+.tabs a.active:not(.post) svg { filter: drop-shadow(0 3px 0 color-mix(in srgb, var(--brand) 35%, transparent)); }
+.tabs a:active { transform: scale(0.9); }
+.tabs a.post span.plus { border-radius: 18px; animation: clay-pulse 2.4s infinite; }
+@keyframes clay-pulse {
+  0%, 100% { box-shadow: var(--clay-sm), 0 0 0 0 color-mix(in srgb, var(--brand) 45%, transparent); }
+  60% { box-shadow: var(--clay-sm), 0 0 0 12px transparent; }
+}
+@media (min-width: 900px) {
+  .shell .tabs { background: var(--bg); border-right: 0; }
+  .shell .tabs nav { margin: 0; background: transparent; box-shadow: none; border-radius: 0; }
+  .shell .tabs nav > a { transform: none; }
+  .shell .tabs nav > a.active { background: var(--raised); box-shadow: var(--clay-sm); }
+  .shell .tabs a.post span.plus { animation: none; }
+  .shell .tabs a.post { box-shadow: var(--clay-sm); border-radius: 18px; }
+}
+
+/* Cards pop in on page load (once). */
+.app .card, .app .post, .app .tile, .app .feed-hero { animation: clay-pop 0.6s var(--squish) both; }
+.app .bento > .tile:nth-child(2), .app .post:nth-of-type(2) { animation-delay: 60ms; }
+.app .bento > .tile:nth-child(3), .app .post:nth-of-type(3) { animation-delay: 120ms; }
+.app .bento > .tile:nth-child(4), .app .post:nth-of-type(4) { animation-delay: 180ms; }
+@keyframes clay-pop { from { opacity: 0; transform: scale(0.9) translateY(10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .app *, .tabs * { animation: none !important; transition: none !important; }
+}
+
+/* ── Homepage (.lp) ──────────────────────────────────────────────── */
+.lp .lp-card { box-shadow: var(--clay); transition: transform 0.45s var(--squish), box-shadow 0.3s; }
+@media (hover: hover) { .lp .lp-card:hover { transform: translateY(-6px) rotate(-0.6deg); } }
+.lp .lp-pastel:nth-child(5n + 1) { background: var(--pastel-1) !important; }
+.lp .lp-pastel:nth-child(5n + 2) { background: var(--pastel-2) !important; }
+.lp .lp-pastel:nth-child(5n + 3) { background: var(--pastel-3) !important; }
+.lp .lp-pastel:nth-child(5n + 4) { background: var(--pastel-4) !important; }
+.lp .lp-pastel:nth-child(5n + 5) { background: var(--pastel-5) !important; }
+.lp .lp-emoji { display: inline-block; transition: transform 0.45s var(--squish); filter: drop-shadow(3px 5px 0 rgba(0, 0, 0, 0.1)); }
+.lp .lp-card:hover .lp-emoji { transform: translateY(-8px) rotate(12deg) scale(1.15); }
+.lp .lp-chip { box-shadow: var(--clay-sm); border: 0 !important; }
+.lp .lp-step { border-top: 0 !important; padding: 18px !important; border-radius: 26px; background: var(--card); box-shadow: var(--clay); }
+.lp .lp-drive { background: var(--brand) !important; color: #fff !important; box-shadow: var(--clay); }
+.lp .lp-drive span[style*="--brand"] { color: #fff3c4 !important; }
+.lp .lp-drive div[style*="dashed"] { border-color: rgba(255, 255, 255, 0.5) !important; }
+.lp .lp-stat { background: rgba(255, 255, 255, 0.22) !important; box-shadow: inset 2px 2px 5px rgba(255, 255, 255, 0.35), inset -3px -3px 7px rgba(0, 0, 0, 0.12), 4px 4px 10px rgba(0, 0, 0, 0.12); }
+.lp nav a, .lp a[href*="store"], .lp a[href*="play"], .lp a[href*="coming-soon"] { transition: transform 0.4s var(--squish); }
+.lp a[href*="coming-soon"], .lp a[href="/login"] { box-shadow: var(--clay-sm); }
+.lp a[href*="coming-soon"]:active, .lp a[href="/login"]:active { transform: scale(0.93); }
+@media (hover: hover) { .lp a[href*="coming-soon"]:hover, .lp a[href="/login"]:hover { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .lp * { transition: none !important; } }
