@@ -1,6 +1,7 @@
+import { signingSecret } from "./secrets";
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
-const secret = () => process.env.QR_SECRET ?? "dev-only-change-me-qr-secret-0123456789";
+const secret = () => signingSecret("QR_SECRET", "dev-only-change-me-qr-secret-0123456789");
 
 export function sign(orderId: string, nonce: string, expiresAtMs: number) {
   return createHmac("sha256", secret()).update(`${orderId}.${nonce}.${expiresAtMs}`).digest("base64url");

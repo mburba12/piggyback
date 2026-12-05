@@ -15,6 +15,7 @@ import { randomBytes } from "node:crypto";
 import { db } from "./db";
 import { hashPassword, needsRehash, verifyPassword } from "./password";
 import { audit } from "./audit";
+import { signingSecret } from "./secrets";
 
 export { hashPassword, verifyPassword };
 
@@ -23,7 +24,7 @@ const DEVICE_COOKIE = "pb_device";
 export const MAX_FAILED_LOGINS = 5;
 export const LOCKOUT_MINUTES = 15;
 
-const key = () => new TextEncoder().encode(process.env.SESSION_SECRET ?? "dev-only-change-me-session-secret-0123456789");
+const key = () => new TextEncoder().encode(signingSecret("SESSION_SECRET", "dev-only-change-me-session-secret-0123456789"));
 
 async function isHttps() {
   const h = await headers();
