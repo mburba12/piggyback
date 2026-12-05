@@ -10,6 +10,7 @@ import { notify } from "../notify";
 import { OrderError } from "../orders/service";
 import { saveUpload } from "../storage";
 import { matchLines, readReceipt } from "../ai/receipt";
+import { takeAiQuota } from "../ai/quota";
 import { formatCents } from "../pricing";
 
 const ACTIVE_TRIP = ["OPEN", "FULL", "IN_PROGRESS"];
@@ -87,7 +88,8 @@ export async function submitReceipt(userId: string, tripId: string, input: { pho
   const waiting = await db.order.count({ where: { tripId, kind: "STORE", status: { in: ["SHOPPING", "ALT_PROPOSED"] } } });
   if (waiting) throw new OrderError("Mark every order found / not found (and wait for alternative answers) before the receipt");
   const upload = await saveUpload(input.photo);
-  const read = upload ? await readReceipt(upload.image) : null;
+  // Over the daily AI cap the runner types the total by hand instead.
+  const read = upload && !(await takeAiQuota(userId, "receipt")) ? await readReceipt(upload.image) : null;
   const totalCents = input.totalCents ?? read?.totalCents ?? 0;
   if (!totalCents || totalCents <= 0) throw new OrderError("Enter the receipt total (or upload a clear photo)");
   const taxCents = input.taxCents ?? read?.taxCents ?? 0;

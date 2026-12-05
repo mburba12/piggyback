@@ -443,3 +443,8 @@ change.
 - All of it lives in `src/app/clay.css`, loaded after `globals.css`. It is styling only: no markup, routes or logic changed.
 - Covers the member app (`.app` and the tab bar) and the public homepage (`.lp`, with class hooks added to `Landing.tsx`; no wording or layout changes). The admin console keeps its look. Light and dark both have a clay version.
 - Motion turns off when the device asks for reduced motion.
+
+## 133. Daily caps on paid AI checks
+- Every order runs a paid screenshot check (Sonnet with web search) before the order is saved, so a failed or abandoned attempt never counted toward the active-order limit. A script could retry forever and run up the Anthropic bill.
+- Now each check is logged as an `AI_CALL` audit row first, and capped: 25 per member per 24 hours (`AI_DAILY_PER_USER`) and 1,500 across everyone (`AI_DAILY_TOTAL`, a kill switch). Over the cap, orders are refused with a "try tomorrow" message; receipt reads fall back to typing the total.
+- No schema change: it uses the existing AuditLog table. Provider spend limits (Anthropic, Vercel, Neon) are still the outer backstop and are set in their consoles.
