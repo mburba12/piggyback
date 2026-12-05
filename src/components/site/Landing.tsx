@@ -45,7 +45,7 @@ function Row({ items, reverse = false }: { items: string[]; reverse?: boolean })
   return (
     <div style={{ overflow: "hidden", padding: "6px 0" }}>
       <div className={`pb-ticker${reverse ? " rev" : ""}`} style={{ display: "flex", gap: 12, width: "max-content" }}>
-        {all.map((t, i) => <span key={i} style={{ padding: "14px 22px", borderRadius: 999, background: i % 3 === 0 ? "var(--accent)" : "var(--card)", fontSize: 20, fontWeight: 600, whiteSpace: "nowrap" }}>{t}</span>)}
+        {all.map((t, i) => <span key={i} className="lp-chip" style={{ padding: "14px 22px", borderRadius: 999, background: i % 3 === 0 ? "var(--accent)" : "var(--card)", fontSize: 20, fontWeight: 600, whiteSpace: "nowrap" }}>{t}</span>)}
       </div>
     </div>
   );
@@ -53,7 +53,7 @@ function Row({ items, reverse = false }: { items: string[]; reverse?: boolean })
 
 function Price({ tag, title, big, unit, lines, example }: { tag: string; title: string; big: string; unit: string; lines: string[]; example: string }) {
   return (
-    <div style={{ ...card, display: "flex", flexDirection: "column", gap: 14 }}>
+    <div className="lp-card" style={{ ...card, display: "flex", flexDirection: "column", gap: 14 }}>
       <span style={{ alignSelf: "flex-start", padding: "5px 12px", borderRadius: 999, background: "var(--accent)", color: "var(--brand)", fontSize: 13, fontWeight: 700 }}>{tag}</span>
       <h3 style={{ margin: 0, fontSize: 24 }}>{title}</h3>
       <div><span style={{ fontSize: 56, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1 }}>{big}</span> <span style={{ color: "var(--muted)", fontWeight: 600 }}>{unit}</span></div>
@@ -65,7 +65,7 @@ function Price({ tag, title, big, unit, lines, example }: { tag: string; title: 
 
 export function Landing() {
   return (
-    <main style={{ background: "var(--bg)", color: "var(--ink)", minHeight: "100vh", overflowX: "hidden" }}>
+    <main className="lp" style={{ background: "var(--bg)", color: "var(--ink)", minHeight: "100vh", overflowX: "hidden" }}>
       <style>{`@keyframes pb-slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .pb-ticker{animation:pb-slide 38s linear infinite}.pb-ticker.rev{animation-direction:reverse}
 @media (prefers-reduced-motion:reduce){.pb-ticker{animation:none}}
@@ -99,7 +99,7 @@ export function Landing() {
         <h2 style={h2}>Three ways to use it.</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 14 }}>
           {ways.map(([icon, t, d]) => (
-            <div key={t} style={card}><div style={{ fontSize: 36 }}>{icon}</div><h3 style={{ margin: "12px 0 6px", fontSize: 24 }}>{t}</h3><p style={{ margin: 0, color: "var(--muted)", fontSize: 16 }}>{d}</p></div>
+            <div key={t} className="lp-card lp-pastel" style={card}><div className="lp-emoji" style={{ fontSize: 36 }}>{icon}</div><h3 style={{ margin: "12px 0 6px", fontSize: 24 }}>{t}</h3><p style={{ margin: 0, color: "var(--muted)", fontSize: 16 }}>{d}</p></div>
           ))}
         </div>
       </section>
@@ -108,7 +108,7 @@ export function Landing() {
         <h2 style={h2}>How a run works.</h2>
         <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))", gap: 24 }}>
           {steps.map(([t, d], i) => (
-            <li key={t} style={{ borderTop: "3px solid var(--brand)", paddingTop: 14 }}>
+            <li key={t} className="lp-step" style={{ borderTop: "3px solid var(--brand)", paddingTop: 14 }}>
               <div style={{ fontSize: 64, fontWeight: 800, lineHeight: 1, color: "var(--brand)", letterSpacing: "-0.04em" }}>{String(i + 1).padStart(2, "0")}</div>
               <h3 style={{ margin: "10px 0 6px", fontSize: 22 }}>{t}</h3>
               <p style={{ margin: 0, color: "var(--muted)" }}>{d}</p>
@@ -130,7 +130,7 @@ export function Landing() {
       </section>
 
       <section id="drive" style={{ ...wrap, scrollMarginTop: 16 }}>
-        <div style={{ borderRadius: 36, background: "var(--ink)", color: "var(--bg)", padding: "48px 32px", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 32, alignItems: "center" }}>
+        <div className="lp-drive" style={{ borderRadius: 36, background: "var(--ink)", color: "var(--bg)", padding: "48px 32px", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 32, alignItems: "center" }}>
           <div>
             <h2 style={{ ...h2, marginBottom: 16 }}>Going anyway? <span style={{ color: "var(--brand)" }}>Get paid for it.</span></h2>
             <p style={{ fontSize: 18, opacity: 0.75, margin: "0 0 14px", maxWidth: 460 }}>Carry several orders on one trip and get paid for each. You set when you leave and how many orders fit, from one coffee run to a car full of groceries.</p>
@@ -138,7 +138,7 @@ export function Landing() {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             {[["×3", "orders on one trip, paid for each"], ["$5.50", "per store order"], ["Free", "weekly payout every Friday"], ["1%", "instant cash out (min $0.50)"]].map(([big, small]) => (
-              <div key={small} style={{ borderRadius: 22, padding: 18, background: "rgba(127,127,127,.16)" }}>
+              <div key={small} className="lp-stat" style={{ borderRadius: 22, padding: 18, background: "rgba(127,127,127,.16)" }}>
                 <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-0.03em" }}>{big}</div>
                 <div style={{ opacity: 0.75, fontSize: 14 }}>{small}</div>
               </div>
@@ -165,13 +165,13 @@ export function Landing() {
         <h2 style={h2}>Built on trust, <span style={{ color: "var(--brand)" }}>built to protect you.</span></h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 14 }}>
           {trust.map(([t, d]) => (
-            <div key={t} style={card}><h3 style={{ margin: "0 0 6px", fontSize: 20 }}>{t}</h3><p style={{ margin: 0, color: "var(--muted)" }}>{d}</p></div>
+            <div key={t} className="lp-card lp-pastel" style={card}><h3 style={{ margin: "0 0 6px", fontSize: 20 }}>{t}</h3><p style={{ margin: 0, color: "var(--muted)" }}>{d}</p></div>
           ))}
         </div>
       </section>
 
       <section style={wrap}>
-        <div style={{ ...card, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 24 }}>
+        <div className="lp-card" style={{ ...card, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 24 }}>
           <div>
             <h3 style={{ margin: "0 0 8px", fontSize: 26 }}>Keep it small and simple.</h3>
             <p style={{ margin: 0, color: "var(--muted)" }}>Up to 5 items per order, so it fits on a trip someone was already taking. Membership-only stores like Costco and Sam&apos;s Club aren&apos;t available, since runners would need their own membership.</p>
@@ -179,7 +179,7 @@ export function Landing() {
           <div>
             <div style={{ fontWeight: 700, marginBottom: 10 }}>Never allowed</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {banned.map((b) => <span key={b} style={{ padding: "8px 14px", borderRadius: 999, border: "1px solid var(--line)", background: "var(--bg)", fontSize: 14 }}>🚫 {b}</span>)}
+              {banned.map((b) => <span key={b} className="lp-chip" style={{ padding: "8px 14px", borderRadius: 999, border: "1px solid var(--line)", background: "var(--bg)", fontSize: 14 }}>🚫 {b}</span>)}
             </div>
           </div>
         </div>

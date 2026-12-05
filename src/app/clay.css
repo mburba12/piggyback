@@ -1,9 +1,9 @@
 /* ── Clay Pop theme (decision 132) ───────────────────────────────────
    Puffy clay surfaces in Piggyback pink, layered over globals.css.
    Styling only: no layout or markup changes, so every screen works the same.
-   Scoped to the member app (.app / .tabs); admin and the marketing page are untouched. */
+   Covers the member app (.app / .tabs) and the homepage (.lp); admin is untouched. */
 
-html:has(.app) {
+html:has(.app, .lp) {
   --bg: #fdeef3;
   --card: #fff7fa;
   --raised: #ffffff;
@@ -25,7 +25,7 @@ html:has(.app) {
   --pastel-5: #e6dcff;
 }
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]):has(.app) {
+  html:not([data-theme="light"]):has(.app, .lp) {
     --bg: #1d1519;
     --card: #2a1f25;
     --raised: #33262d;
@@ -42,7 +42,7 @@ html:has(.app) {
     --pastel-5: #352c4f;
   }
 }
-html[data-theme="dark"]:has(.app) {
+html[data-theme="dark"]:has(.app, .lp) {
   --bg: #1d1519;
   --card: #2a1f25;
   --raised: #33262d;
@@ -171,3 +171,25 @@ html[data-theme="dark"]:has(.app) {
 @media (prefers-reduced-motion: reduce) {
   .app *, .tabs * { animation: none !important; transition: none !important; }
 }
+
+/* ── Homepage (.lp) ──────────────────────────────────────────────── */
+.lp .lp-card { box-shadow: var(--clay); transition: transform 0.45s var(--squish), box-shadow 0.3s; }
+@media (hover: hover) { .lp .lp-card:hover { transform: translateY(-6px) rotate(-0.6deg); } }
+.lp .lp-pastel:nth-child(5n + 1) { background: var(--pastel-1) !important; }
+.lp .lp-pastel:nth-child(5n + 2) { background: var(--pastel-2) !important; }
+.lp .lp-pastel:nth-child(5n + 3) { background: var(--pastel-3) !important; }
+.lp .lp-pastel:nth-child(5n + 4) { background: var(--pastel-4) !important; }
+.lp .lp-pastel:nth-child(5n + 5) { background: var(--pastel-5) !important; }
+.lp .lp-emoji { display: inline-block; transition: transform 0.45s var(--squish); filter: drop-shadow(3px 5px 0 rgba(0, 0, 0, 0.1)); }
+.lp .lp-card:hover .lp-emoji { transform: translateY(-8px) rotate(12deg) scale(1.15); }
+.lp .lp-chip { box-shadow: var(--clay-sm); border: 0 !important; }
+.lp .lp-step { border-top: 0 !important; padding: 18px !important; border-radius: 26px; background: var(--card); box-shadow: var(--clay); }
+.lp .lp-drive { background: var(--brand) !important; color: #fff !important; box-shadow: var(--clay); }
+.lp .lp-drive span[style*="--brand"] { color: #fff3c4 !important; }
+.lp .lp-drive div[style*="dashed"] { border-color: rgba(255, 255, 255, 0.5) !important; }
+.lp .lp-stat { background: rgba(255, 255, 255, 0.22) !important; box-shadow: inset 2px 2px 5px rgba(255, 255, 255, 0.35), inset -3px -3px 7px rgba(0, 0, 0, 0.12), 4px 4px 10px rgba(0, 0, 0, 0.12); }
+.lp nav a, .lp a[href*="store"], .lp a[href*="play"], .lp a[href*="coming-soon"] { transition: transform 0.4s var(--squish); }
+.lp a[href*="coming-soon"], .lp a[href="/login"] { box-shadow: var(--clay-sm); }
+.lp a[href*="coming-soon"]:active, .lp a[href="/login"]:active { transform: scale(0.93); }
+@media (hover: hover) { .lp a[href*="coming-soon"]:hover, .lp a[href="/login"]:hover { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .lp * { transition: none !important; } }
