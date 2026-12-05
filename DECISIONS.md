@@ -455,3 +455,8 @@ change.
 - Feed, Runs and Requests open on the member's group by default. A button next to the community name switches groups or shows everyone in the community (`?g=<groupId>` or `?g=all`). Members with no groups see the community.
 - The sidebar profile link says "Account" when the account's first name is "Piggyback" (the company admin).
 - `docker-compose.local.yml` runs the whole app on http://localhost:3401 with its own Postgres (port 54329) and the demo data from `prisma/seed.ts`. Next runs inside Linux because this Windows ARM64 PC can't load Prisma's engine. It never touches Neon, and with no Stripe or Anthropic keys it uses the simulators, so nothing costs money. Throwaway secrets live in the gitignored `.env.docker`.
+
+## 135. Security hardening after the cookie/session review
+- In production, `SESSION_SECRET` and `QR_SECRET` must be set to long random values (32+ characters, not the `dev-only…` placeholders). The app now refuses to sign sessions or QR codes otherwise, instead of quietly falling back to a known value that would let anyone forge a login cookie. Local and test runs keep the dev fallback (`src/lib/secrets.ts`).
+- Every page now sends security headers: no framing (stops clickjacking), `nosniff`, a strict referrer policy, and a permissions policy that only allows camera, location and payments on our own site.
+- `.env.sqlite.backup` (dev placeholders only) is no longer tracked and is gitignored.
