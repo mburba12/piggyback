@@ -7,6 +7,7 @@ import { db } from "./db";
 
 export type AuditAction =
   | "SIGNUP"
+  | "AI_CALL"
   | "DRIVER_BIRTHDATE"
   | "TERMS_ACCEPTED"
   | "DRIVER_AGREEMENT_ACCEPTED"

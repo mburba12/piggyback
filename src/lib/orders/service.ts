@@ -18,6 +18,7 @@ import { db } from "../db";
 import { notify } from "../notify";
 import { payments, usesHold, type ChargeResult } from "../payments/provider";
 import { cardIssuer, decideAuthorization } from "../cards/issuer";
+import { takeAiQuota } from "../ai/quota";
 import { analyzeOrderConfirmation, analyzeProduct, checkFoodPayment, type FoodPaymentCheck } from "../ai/analyzer";
 import { saveUpload } from "../storage";
 import { newHandoffPayload, parseHandoffPayload } from "../qr";
@@ -96,6 +97,9 @@ async function loadJoinableTrip(tripId: string, userId: string, communityId: str
 async function assertCanOrder(userId: string) {
   await guard(() => assertCanTransact(userId));
   await guard(() => assertOrderLimit(userId));
+  // Every order runs a paid screenshot check before it's saved; cap them per day.
+  const over = await takeAiQuota(userId, "order screenshot");
+  if (over) throw new OrderError(over);
 }
 
 // ───────────────────────── estimate (screenshot → quote) ─────────────────────────
