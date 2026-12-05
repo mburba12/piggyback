@@ -437,3 +437,9 @@ change.
 - The app asks for permission after sign-in, never on the welcome screen. Tapping a notification opens its page.
 - Off until `FIREBASE_SERVICE_ACCOUNT` / `APNS_*` are set. Setup steps in `native/README.md`.
 - Known gap: signing out doesn't unregister the phone, so the last account keeps getting its pushes there until someone else signs in on it.
+
+## 132. Clay Pop look for the member app
+- Picked from the UI template gallery (template 3, "Clay Pop"). The member app now has puffy clay cards, pastel tiles, inputs that look pressed into the surface, a floating clay tab bar, and buttons that squish when tapped and spring back.
+- All of it lives in `src/app/clay.css`, loaded after `globals.css`. It is styling only: no markup, routes or logic changed.
+- Scoped to the member app (`.app` and the tab bar). The admin console and the marketing homepage keep their look. Light and dark both have a clay version.
+- Motion turns off when the device asks for reduced motion.
