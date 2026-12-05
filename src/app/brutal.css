@@ -1,0 +1,181 @@
+/* ── Brutal Pop theme (decision 134) ─────────────────────────────────
+   Loud colour blocks, thick black borders, hard offset shadows and heavy type,
+   layered over globals.css. Styling only: no layout or markup changes.
+   Covers the member app (.app / .tabs) and the homepage (.lp); admin is untouched. */
+
+html:has(.app, .lp) {
+  --bg: #fff6e0;
+  --card: #ffffff;
+  --raised: #ffffff;
+  --accent: #ffde21;
+  --brand-soft: #ffd0e3;
+  --line-b: #111;
+  --edge: 3px solid var(--line-b);
+  --hard: 5px 5px 0 var(--line-b);
+  --hard-sm: 3px 3px 0 var(--line-b);
+  --pop-1: #ffde21;
+  --pop-2: #ff5fa2;
+  --pop-3: #3dd6ff;
+  --pop-4: #9bff5f;
+  --pop-5: #ff8a3d;
+  --heavy: "Arial Black", "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]):has(.app, .lp) {
+    --bg: #17151a;
+    --card: #222027;
+    --raised: #2b2830;
+    --accent: #5a4d00;
+    --brand-soft: #4a2033;
+    --line-b: #fff6e0;
+    --pop-1: #6b5c00;
+    --pop-2: #7a2347;
+    --pop-3: #0f5868;
+    --pop-4: #2f5f12;
+    --pop-5: #6e3410;
+  }
+}
+html[data-theme="dark"]:has(.app, .lp) {
+  --bg: #17151a;
+  --card: #222027;
+  --raised: #2b2830;
+  --accent: #5a4d00;
+  --brand-soft: #4a2033;
+  --line-b: #fff6e0;
+  --pop-1: #6b5c00;
+  --pop-2: #7a2347;
+  --pop-3: #0f5868;
+  --pop-4: #2f5f12;
+  --pop-5: #6e3410;
+}
+
+/* Type: heavy and loud. */
+.app h1, .app h2, .app h3 { font-family: var(--heavy); letter-spacing: -0.03em; text-transform: uppercase; }
+.app h1 { font-size: clamp(30px, 8vw, 44px); line-height: 0.95; }
+
+/* Surfaces: thick border + hard offset shadow that "presses" flat when tapped. */
+.app .card, .app .post, .app .tile, .app .composer, .app .mine-chip, .app .legal-list a, .app .feed-hero, .app .alert {
+  border: var(--edge);
+  border-radius: 14px;
+  box-shadow: var(--hard);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.app a.card:active, .app a.tile:active, .app a.post:active, .app .post:has(> a):active, .app .legal-list a:active, .app .composer:active, .app .mine-chip:active {
+  transform: translate(5px, 5px);
+  box-shadow: 0 0 0 var(--line-b);
+}
+@media (hover: hover) {
+  .app a.card:hover, .app a.tile:hover, .app .legal-list a:hover, .app .mine-chip:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--line-b); }
+}
+.app .feed-hero { background: var(--pop-2); }
+
+/* Tiles and chips cycle through loud colours, like the template's run list. */
+.app .bento > .tile:nth-child(5n + 1) { background: var(--pop-1); }
+.app .bento > .tile:nth-child(5n + 2) { background: var(--pop-2); }
+.app .bento > .tile:nth-child(5n + 3) { background: var(--pop-3); }
+.app .bento > .tile:nth-child(5n + 4) { background: var(--pop-4); }
+.app .bento > .tile:nth-child(5n + 5) { background: var(--pop-5); }
+.app .tile.blush { background: var(--pop-2); }
+.app .wallet-hero { background: var(--pop-1); }
+.app .mine-chip:nth-child(4n + 1) { background: var(--pop-3); }
+.app .mine-chip:nth-child(4n + 2) { background: var(--pop-4); }
+.app .mine-chip:nth-child(4n + 3) { background: var(--pop-5); }
+.app .mine-chip:nth-child(4n + 4) { background: var(--pop-1); }
+
+/* Buttons: black slabs with a hard shadow; they slam flat when pressed. */
+.app .btn {
+  border: var(--edge);
+  border-radius: 12px;
+  box-shadow: var(--hard-sm);
+  font-family: var(--heavy);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.app .btn:not(:disabled):active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--line-b); }
+.app .btn.secondary { background: var(--raised); color: var(--ink); }
+.app .btn.ghost { border-color: transparent; box-shadow: none; background: transparent; }
+.app .btn.danger { background: var(--bad-soft); }
+.app .btn:disabled { box-shadow: none; }
+
+/* Inputs: white boxes with a black border; a pink ring when focused. */
+.app input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .app select, .app textarea {
+  border: var(--edge);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: none;
+}
+.app input:focus, .app select:focus, .app textarea:focus { outline: none; box-shadow: var(--hard-sm); border-color: var(--brand); }
+
+/* Chips, pills and segmented controls */
+.app .pill, .app .group-chip, .app .balance-pill { border: 2px solid var(--line-b); box-shadow: 2px 2px 0 var(--line-b); font-weight: 800; }
+.app .group-chip:active { transform: translate(2px, 2px); box-shadow: none; }
+.app .seg { border: var(--edge); box-shadow: var(--hard-sm); background: var(--card); }
+.app .seg a.on, .app .seg button[aria-pressed="true"], .app .seg input:checked + span { background: var(--line-b); color: var(--pop-1); }
+
+/* Avatars and store logos get the same black outline. */
+.app .avatar, .app .logo, .app .feed-logo { border: 2px solid var(--line-b); }
+
+/* Tab bar: a boxed slab with dividers; the active tab goes black and yellow. */
+.tabs {
+  background: transparent;
+  border-top: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.tabs nav {
+  margin: 0 12px;
+  background: var(--card);
+  border: var(--edge);
+  border-radius: 14px;
+  box-shadow: var(--hard);
+  overflow: hidden;
+}
+.tabs nav > a { border-right: 3px solid var(--line-b); transition: background 0.15s, color 0.15s; }
+.tabs nav > a:last-child { border-right: 0; }
+.tabs a.active:not(.post) { background: #111; color: #ffde21; }
+.tabs a.active:not(.post) svg { transform: scale(1.15) rotate(-8deg); transition: transform 0.3s cubic-bezier(0.3, 1.8, 0.4, 1); }
+.tabs a.post span.plus { border: var(--edge); border-radius: 12px; box-shadow: var(--hard-sm); }
+@media (min-width: 900px) {
+  .shell .tabs { background: var(--bg); border-right: var(--edge); }
+  .shell .tabs nav { margin: 0; border: 0; box-shadow: none; border-radius: 0; background: transparent; }
+  .shell .tabs nav > a { border-right: 0; border-radius: 10px; }
+  .shell .tabs nav > a.active { border: var(--edge); box-shadow: var(--hard-sm); }
+}
+
+/* Cards slam in from the side on page load (once). */
+.app .card, .app .post, .app .tile, .app .feed-hero { animation: brutal-slam 0.5s cubic-bezier(0.3, 1.7, 0.4, 1) both; }
+.app .bento > .tile:nth-child(2), .app .post:nth-of-type(2) { animation-delay: 60ms; }
+.app .bento > .tile:nth-child(3), .app .post:nth-of-type(3) { animation-delay: 120ms; }
+.app .bento > .tile:nth-child(4), .app .post:nth-of-type(4) { animation-delay: 180ms; }
+@keyframes brutal-slam { from { opacity: 0; transform: translateX(40px) rotate(3deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .app *, .tabs * { animation: none !important; transition: none !important; }
+}
+
+/* ── Homepage (.lp) ──────────────────────────────────────────────── */
+.lp h1, .lp h2 { font-family: var(--heavy); letter-spacing: -0.03em; text-transform: uppercase; }
+.lp .lp-card { border: var(--edge) !important; border-radius: 14px; box-shadow: var(--hard); transition: transform 0.12s, box-shadow 0.12s; }
+@media (hover: hover) { .lp .lp-card:hover { transform: translate(-3px, -3px) rotate(-0.6deg); box-shadow: 8px 8px 0 var(--line-b); } }
+.lp .lp-pastel:nth-child(5n + 1) { background: var(--pop-1) !important; }
+.lp .lp-pastel:nth-child(5n + 2) { background: var(--pop-2) !important; }
+.lp .lp-pastel:nth-child(5n + 3) { background: var(--pop-3) !important; }
+.lp .lp-pastel:nth-child(5n + 4) { background: var(--pop-4) !important; }
+.lp .lp-pastel:nth-child(5n + 5) { background: var(--pop-5) !important; }
+.lp .lp-emoji { display: inline-block; transition: transform 0.3s cubic-bezier(0.3, 1.8, 0.4, 1); }
+.lp .lp-card:hover .lp-emoji { transform: rotate(-12deg) scale(1.2); }
+.lp .lp-chip { border: 2px solid var(--line-b) !important; box-shadow: 2px 2px 0 var(--line-b); font-weight: 800; }
+.lp .lp-step { border: var(--edge) !important; padding: 18px !important; border-radius: 14px; background: var(--card); box-shadow: var(--hard); }
+.lp .lp-drive { background: #111 !important; color: #ffde21 !important; border: var(--edge); box-shadow: 6px 6px 0 var(--pop-2); }
+.lp .lp-drive span[style*="--brand"] { color: var(--pop-2) !important; }
+.lp .lp-drive div[style*="dashed"] { border-color: #ffde2188 !important; }
+.lp .lp-stat { background: #ffde21 !important; color: #111 !important; border: var(--edge); box-shadow: var(--hard-sm); }
+.lp a[href*="coming-soon"], .lp a[href="/login"] { border: var(--edge); box-shadow: var(--hard-sm); transition: transform 0.1s, box-shadow 0.1s; }
+.lp a[href*="coming-soon"]:active, .lp a[href="/login"]:active { transform: translate(3px, 3px); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .lp * { transition: none !important; } }
+
+/* On loud colour blocks, keep text readable: full-strength ink, and a black main button. */
+@media (prefers-color-scheme: light) { html:not([data-theme="dark"]) .app :is(.feed-hero, .bento > .tile, .tile.blush, .wallet-hero, .mine-chip) :is(.muted, small, p, span:not(.pill)) { color: #111; opacity: 0.8; } }
+html[data-theme="light"] .app :is(.feed-hero, .bento > .tile, .tile.blush, .wallet-hero, .mine-chip) :is(.muted, small, p, span:not(.pill)) { color: #111; opacity: 0.8; }
+.app .feed-hero .btn:not(.secondary):not(.ghost) { background: #111; color: #ffde21; }
